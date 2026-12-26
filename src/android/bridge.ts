@@ -28,6 +28,8 @@ export interface AndroidBridge {
   setTheme(theme: string): void;
   /** Opens an external URL in the device's default browser. */
   openExternalUrl(url: string): void;
+  /** Returns false on F-Droid builds where updates are managed by F-Droid. */
+  isSelfUpdateEnabled?: () => boolean;
   /** Manually checks GitHub Releases for a newer version. */
   checkForUpdates?: () => void;
 }

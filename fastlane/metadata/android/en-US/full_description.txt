@@ -1,0 +1,10 @@
+DishyDroid is an independent, open-source Android monitor for Starlink dishes and routers, based on the open-source Dishylink project (MIT License).
+
+Features:
+- Real-time local monitoring over Wi-Fi (192.168.100.1 / 192.168.1.1) even during internet outages: download/upload throughput, latency quality, power draw (W), ping success, and sky obstruction map.
+- Built-in local historian stored on-device in IndexedDB (energy, throughput, outages, thermal events, and per-device usage) — zero external servers or tracking.
+- Live 3D Satellite Sky View with pinch-to-zoom and CelesTrak ephemerides (6h local cache).
+- Optional Starlink Account integration for away-from-home (4G/5G) Remote Dashboard, multi-antenna switcher, connected devices management (pause/rename), monthly billing data usage, and remote dish/router settings.
+
+Independence Notice:
+DishyDroid is an independent, unofficial application with no affiliation with Davey Hert (creator of Dishylink) or SpaceX / Starlink.

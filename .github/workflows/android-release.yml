@@ -115,7 +115,7 @@ jobs:
           DISHYLINK_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           DISHYLINK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           DISHYLINK_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleGithubRelease --no-daemon
 
       - name: Publish or update GitHub Release
         env:
@@ -125,7 +125,7 @@ jobs:
         run: |
           ASSETS=(web-bundle.zip)
           if [ "$BUILD_APK" = "true" ]; then
-            cp android/app/build/outputs/apk/release/app-release.apk "DishyDroid-${TAG}-android.apk"
+            cp android/app/build/outputs/apk/github/release/app-github-release.apk "DishyDroid-${TAG}-android.apk"
             ASSETS=("DishyDroid-${TAG}-android.apk" web-bundle.zip)
           fi
 

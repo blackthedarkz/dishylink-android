@@ -195,7 +195,12 @@ class DishylinkBridge(private val activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun isSelfUpdateEnabled(): Boolean = BuildConfig.ENABLE_SELF_UPDATE
+
+    @JavascriptInterface
     fun checkForUpdates() {
-        activity.triggerManualUpdateCheck()
+        if (BuildConfig.ENABLE_SELF_UPDATE) {
+            activity.triggerManualUpdateCheck()
+        }
     }
 }

@@ -440,7 +440,8 @@ export function AppSettingsTab({ clients }: { clients: WifiClientJson[] }) {
         </SettingRow>
       )}
 
-      {window.dishylinkAndroid?.checkForUpdates && (
+      {window.dishylinkAndroid?.checkForUpdates &&
+        window.dishylinkAndroid?.isSelfUpdateEnabled?.() !== false && (
         <SettingRow
           title='Atualizações do aplicativo'
           caption={`Versão atual: v${__APP_VERSION__}`}
