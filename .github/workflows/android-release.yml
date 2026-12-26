@@ -1,0 +1,114 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build or re-sign (e.g. v0.1)"
+        required: true
+        default: "v0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies and build web bundle
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Package OTA web-bundle.zip
+        run: |
+          cd dist
+          zip -r ../web-bundle.zip .
+
+      - name: Copy web bundle into Android assets
+        run: |
+          rm -rf android/app/src/main/assets/web
+          mkdir -p android/app/src/main/assets
+          cp -r dist android/app/src/main/assets/web
+
+      - name: Decode permanent Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "ERROR: ANDROID_KEYSTORE_BASE64 secret is missing!" >&2
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/dishylink-release.keystore
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+
+      - name: Build signed Android APK
+        working-directory: android
+        env:
+          DISHYLINK_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          DISHYLINK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DISHYLINK_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Publish or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "DishyDroid-${TAG}-android.apk"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — replacing assets with consistently signed APK..."
+            gh release upload "$TAG" \
+              "DishyDroid-${TAG}-android.apk" \
+              web-bundle.zip \
+              --clobber
+          else
+            TAG_NOTES=$(git tag -l --format='%(contents)' "$TAG" | sed '/^[[:space:]]*$/d')
+            if [ -n "$TAG_NOTES" ]; then
+              printf '%s\n' "$TAG_NOTES" > release-notes.md
+            else
+              PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+              {
+                echo "## Mudanças da versão ${TAG}"
+                echo ""
+                if [ -n "$PREV_TAG" ]; then
+                  git log --pretty=format:"- %s" "${PREV_TAG}..${TAG}"
+                else
+                  git log -n 10 --pretty=format:"- %s"
+                fi
+                echo ""
+              } > release-notes.md
+            fi
+
+            gh release create "$TAG" \
+              --title "DishyDroid ${TAG}" \
+              --notes-file release-notes.md \
+              "DishyDroid-${TAG}-android.apk" \
+              web-bundle.zip
+          fi

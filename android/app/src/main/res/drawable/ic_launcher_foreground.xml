@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Thin orbital trajectory arc strictly inside 66% safe zone (21..87) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M26,57 A31,31 0 0,1 80,37"
+        android:strokeColor="#22D3EE"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.8" />
+
+    <!-- Satellite halo + core node -->
+    <path
+        android:fillColor="#3822D3EE"
+        android:pathData="M75,34 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M75,34 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+
+    <!-- Telemetry signal waves -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M51,47 A9,9 0 0,1 62,43"
+        android:strokeAlpha="0.9"
+        android:strokeColor="#22D3EE"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,42 A14,14 0 0,1 65,37"
+        android:strokeAlpha="0.5"
+        android:strokeColor="#22D3EE"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.9" />
+
+    <!-- Stylized tilted rectangular phased-array dish -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M33,57 L63,47 L72,55 L42,65 Z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M42,65 L72,55 L70,58 L42,68 Z" />
+
+    <!-- Minimalist angled mast & cyan telemetry base -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M55,62 L52,75"
+        android:strokeColor="#E2E8F0"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M44,77 L60,77"
+        android:strokeColor="#22D3EE"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+</vector>
