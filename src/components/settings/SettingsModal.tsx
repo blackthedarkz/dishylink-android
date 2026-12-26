@@ -34,6 +34,8 @@ interface SettingsModalProps {
   onRouterConfigChanged: () => void;
   /** Which section to open on, for a control elsewhere that named a setting. */
   initialTab?: SettingsTab;
+  /** When viewing another antenna from the account while on local Wi-Fi. */
+  forceCloud?: boolean;
 }
 
 export function SettingsModal({
@@ -47,10 +49,11 @@ export function SettingsModal({
   routerUnreachable,
   onRouterConfigChanged,
   initialTab = "starlink",
+  forceCloud = false,
 }: SettingsModalProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsTab>(initialTab);
-  const settings = useDishSettings();
+  const settings = useDishSettings(forceCloud);
 
   // Animate the body height: measure the active panel and cap at 68vh (inner
   // scrolls past that), so switching tabs eases between the two heights.

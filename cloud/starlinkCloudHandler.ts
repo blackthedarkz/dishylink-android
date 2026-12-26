@@ -289,6 +289,19 @@ export function deviceTelemetryFrom(telemetry: unknown): Record<string, Record<s
 interface ServiceLineResult {
   serviceLineNumber?: string;
   accountReferenceId?: string;
+  nickname?: string;
+  active?: boolean;
+}
+
+export interface CloudServiceLineSummary {
+  serviceLineNumber: string;
+  accountReferenceId: string;
+  nickname?: string;
+  active?: boolean;
+  address?: string;
+  dishId?: string;
+  routerId?: string;
+  online?: boolean;
 }
 
 /** Host-agnostic cloud client: holds the session cookie + short-lived-token
@@ -324,17 +337,33 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
   let cachedControllerIdAt = 0;
   let cachedDishId: string | null = null;
   let cachedDishIdAt = 0;
+  let selectedServiceLine: string | null = null;
+  let selectedDishId: string | null = null;
+  let selectedRouterId: string | null = null;
+  let allowedRouterIds: Set<string> | null = null;
+  let cachedServiceLines: CloudServiceLineSummary[] | null = null;
+  let cachedServiceLinesAt = 0;
   let deviceMutationTail: Promise<void> = Promise.resolve();
 
-  function forgetSession() {
-    cachedCookie = null;
-    cachedAt = 0;
+  function forgetLineCache() {
     cachedIds = null;
     cachedIdsAt = 0;
     cachedControllerId = null;
     cachedControllerIdAt = 0;
     cachedDishId = null;
     cachedDishIdAt = 0;
+    allowedRouterIds = null;
+  }
+
+  function forgetSession() {
+    cachedCookie = null;
+    cachedAt = 0;
+    forgetLineCache();
+    selectedServiceLine = null;
+    selectedDishId = null;
+    selectedRouterId = null;
+    cachedServiceLines = null;
+    cachedServiceLinesAt = 0;
   }
 
   /** Everything a restart would drop. A device the gateway says it cannot reach
@@ -473,7 +502,7 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     }
   }
 
-  /** Resolve the account number + primary service line the UI hangs everything
+  /** Resolve the account number + active/selected service line the UI hangs everything
    *  off. Cached briefly so /cloud/account and /cloud/usage don't each re-list. */
   async function resolveIds(
     cookie: string,
@@ -485,39 +514,63 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
       cookie,
       abortSignal,
     )) as { content?: { results?: ServiceLineResult[] } };
-    const first = list.content?.results?.[0];
-    if (!first?.serviceLineNumber || !first?.accountReferenceId) {
+    const results = list.content?.results ?? [];
+    const chosen =
+      (selectedServiceLine
+        ? results.find((r) => r.serviceLineNumber === selectedServiceLine)
+        : undefined) ??
+      results.find((r) => r.active !== false) ??
+      results[0];
+    if (!chosen?.serviceLineNumber || !chosen?.accountReferenceId) {
       throw new Error("no service line on this account");
     }
-    cachedIds = { acc: first.accountReferenceId, sl: first.serviceLineNumber };
+    cachedIds = { acc: chosen.accountReferenceId, sl: chosen.serviceLineNumber };
     cachedIdsAt = Date.now();
     return cachedIds;
   }
 
+  function rememberLineRouters(serviceLine: unknown): void {
+    const terminals = (
+      serviceLine as {
+        content?: {
+          userTerminals?: { userTerminalId?: string; routers?: { routerId?: string }[] }[];
+        };
+      }
+    )?.content?.userTerminals;
+    if (!Array.isArray(terminals)) return;
+    const ids = new Set<string>();
+    for (const ut of terminals) {
+      if (selectedDishId) {
+        const raw = ut.userTerminalId?.trim();
+        const full = raw ? (raw.startsWith("ut") ? raw : `ut${raw}`) : "";
+        if (full && full !== selectedDishId) continue;
+      }
+      for (const r of ut.routers ?? []) {
+        if (r.routerId) ids.add(r.routerId);
+      }
+    }
+    if (ids.size > 0) allowedRouterIds = ids;
+  }
+
   /**
    * The router to configure, named by the account rather than by the LAN.
-   *
-   * A mesh node reports as a router too, so the id cannot simply be "the one
-   * router on the account" — this kit has two. `WifiHopsFromController` is what
-   * separates them: the controller is zero hops from itself, and every node sits
-   * behind it. Sourcing this from telemetry rather than the local router is the
-   * whole reason a bypassed kit, which answers nothing on the LAN, can still be
-   * configured.
    */
   async function resolveControllerId(
     cookie: string,
     abortSignal?: AbortSignal,
-    /** Reads may reuse a recent answer. A write may not: the id is learned from a
-     *  telemetry snapshot, and the snapshot taken during a flip can omit the
-     *  controller and name only a mesh node, which is never connected. Cached,
-     *  that answer outlives the flip and refuses every write behind it. The
-     *  correction costs one call on a deliberate, rare action. */
     cached = true,
   ): Promise<string> {
+    if (selectedRouterId?.startsWith("Router-")) return selectedRouterId;
     if (cached && cachedControllerId && Date.now() - cachedControllerIdAt < IDS_TTL_MS) {
       return cachedControllerId;
     }
-    const { acc } = await resolveIds(cookie, abortSignal);
+    const { acc, sl } = await resolveIds(cookie, abortSignal);
+    if (!allowedRouterIds) {
+      const lineDetail = await apiGet(`/webagg/v2/accounts/service-line/${sl}`, cookie, abortSignal).catch(
+        () => null,
+      );
+      if (lineDetail) rememberLineRouters(lineDetail);
+    }
     const telemetry = await apiPost(
       "/device-data/cache/v1/telemetry",
       cookie,
@@ -528,18 +581,20 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     return cachedControllerId as string;
   }
 
-  /** Caches the controller named by any telemetry reply, so a write prepared over
-   *  a network it is about to take down needs one round trip fewer.
-   *
-   *  `lastResort` is only for a caller about to write: a lone router in a reply
-   *  is the controller when someone asked for it right then, but a bypass flip
-   *  can drop the controller out of telemetry for a moment, and a background read
-   *  landing there would cache the mesh node — which is never the controller and
-   *  answers DEVICE_NOT_CONNECTED — for the whole life of the cache. */
   function rememberController(telemetry: unknown, lastResort = false): boolean {
-    const routers = Object.entries(deviceTelemetryFrom(telemetry)).filter(
+    if (selectedRouterId?.startsWith("Router-")) {
+      cachedControllerId = selectedRouterId;
+      cachedControllerIdAt = Date.now();
+      return true;
+    }
+    const allRouters = Object.entries(deviceTelemetryFrom(telemetry)).filter(
       ([, device]) => device.kind === "router",
     );
+    const scoped =
+      allowedRouterIds && allowedRouterIds.size > 0
+        ? allRouters.filter(([id]) => allowedRouterIds!.has(id))
+        : allRouters;
+    const routers = scoped.length > 0 ? scoped : allRouters;
     const controller =
       routers.find(([, device]) => device.hops === 0) ??
       (lastResort && routers.length === 1 ? routers[0] : undefined);
@@ -550,14 +605,8 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
   }
 
   function rememberDish(telemetry: unknown, serviceLine?: unknown): boolean {
-    const dishes = Object.entries(deviceTelemetryFrom(telemetry)).filter(
-      ([id, device]) => device.kind === "dish" && id.startsWith("ut"),
-    );
-    if (dishes.length > 0) {
-      dishes.sort(
-        (a, b) => Number(b[1].timestampMs ?? 0) - Number(a[1].timestampMs ?? 0),
-      );
-      cachedDishId = dishes[0][0];
+    if (selectedDishId?.startsWith("ut")) {
+      cachedDishId = selectedDishId;
       cachedDishIdAt = Date.now();
       return true;
     }
@@ -573,6 +622,17 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
         return true;
       }
     }
+    const dishes = Object.entries(deviceTelemetryFrom(telemetry)).filter(
+      ([id, device]) => device.kind === "dish" && id.startsWith("ut"),
+    );
+    if (dishes.length > 0) {
+      dishes.sort(
+        (a, b) => Number(b[1].timestampMs ?? 0) - Number(a[1].timestampMs ?? 0),
+      );
+      cachedDishId = dishes[0][0];
+      cachedDishIdAt = Date.now();
+      return true;
+    }
     return false;
   }
 
@@ -581,10 +641,18 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     abortSignal?: AbortSignal,
     cached = true,
   ): Promise<string> {
+    if (selectedDishId?.startsWith("ut")) return selectedDishId;
     if (cached && cachedDishId && Date.now() - cachedDishIdAt < IDS_TTL_MS) {
       return cachedDishId;
     }
     const { acc, sl } = await resolveIds(cookie, abortSignal);
+    const serviceLine = await apiGet(`/webagg/v2/accounts/service-line/${sl}`, cookie, abortSignal).catch(
+      () => null,
+    );
+    if (serviceLine) {
+      rememberLineRouters(serviceLine);
+      if (rememberDish(null, serviceLine)) return cachedDishId as string;
+    }
     const telemetry = await apiPost(
       "/device-data/cache/v1/telemetry",
       cookie,
@@ -592,11 +660,106 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
       abortSignal,
     ).catch(() => null);
     if (telemetry && rememberDish(telemetry)) return cachedDishId as string;
-    const serviceLine = await apiGet(`/webagg/v2/accounts/service-line/${sl}`, cookie, abortSignal).catch(
-      () => null,
-    );
-    if (serviceLine && rememberDish(null, serviceLine)) return cachedDishId as string;
     throw new DishUnknownError();
+  }
+
+  async function listServiceLines(
+    cookie: string,
+    abortSignal?: AbortSignal,
+  ): Promise<CloudServiceLineSummary[]> {
+    if (cachedServiceLines && Date.now() - cachedServiceLinesAt < IDS_TTL_MS) {
+      return cachedServiceLines;
+    }
+    const list = (await apiGet(
+      "/webagg/v2/accounts/service-lines?limit=100&page=0&isConverting=false&serviceAddressId=&onlyActive=false&searchString=&onlyNoUts=false",
+      cookie,
+      abortSignal,
+    )) as { content?: { results?: ServiceLineResult[] } };
+    const results = (list.content?.results ?? []).filter(
+      (r): r is Required<Pick<ServiceLineResult, "serviceLineNumber" | "accountReferenceId">> &
+        ServiceLineResult => Boolean(r.serviceLineNumber && r.accountReferenceId),
+    );
+    if (results.length === 0) return [];
+
+    const acc = results[0].accountReferenceId;
+    const telemetry = await apiPost(
+      "/device-data/cache/v1/telemetry",
+      cookie,
+      { accountNumber: acc },
+      abortSignal,
+    ).catch(() => null);
+    const telMap = deviceTelemetryFrom(telemetry);
+    const nowMs = Date.now();
+    const FRESH_MS = 10 * 60_000;
+
+    // Fetch details for up to 12 service lines in parallel to discover terminals/routers/addresses.
+    const limited = results.slice(0, 12);
+    const details = await Promise.all(
+      limited.map((row) =>
+        apiGet(`/webagg/v2/accounts/service-line/${row.serviceLineNumber}`, cookie, abortSignal).catch(
+          () => null,
+        ),
+      ),
+    );
+
+    const summaries: CloudServiceLineSummary[] = [];
+    for (let i = 0; i < limited.length; i++) {
+      const row = limited[i];
+      const detail = details[i] as {
+        content?: {
+          nickname?: string;
+          serviceAddress?: { formattedAddress?: string; locality?: string; region?: string };
+          userTerminals?: {
+            userTerminalId?: string;
+            active?: boolean;
+            routers?: { routerId?: string }[];
+          }[];
+        };
+      } | null;
+      const content = detail?.content;
+      const address =
+        content?.serviceAddress?.formattedAddress ??
+        ([content?.serviceAddress?.locality, content?.serviceAddress?.region]
+          .filter(Boolean)
+          .join(", ") ||
+          undefined);
+      const nickname = row.nickname ?? content?.nickname;
+      const terminals = content?.userTerminals ?? [];
+
+      if (terminals.length === 0) {
+        summaries.push({
+          serviceLineNumber: row.serviceLineNumber,
+          accountReferenceId: row.accountReferenceId,
+          nickname,
+          active: row.active,
+          address,
+        });
+        continue;
+      }
+
+      for (const ut of terminals) {
+        const rawUt = ut.userTerminalId?.trim();
+        const dishId = rawUt ? (rawUt.startsWith("ut") ? rawUt : `ut${rawUt}`) : undefined;
+        const routerId = ut.routers?.[0]?.routerId;
+        const dishTel = dishId ? telMap[dishId] : undefined;
+        const ts = Number(dishTel?.timestampMs ?? 0);
+        const online = ts > 0 && nowMs - ts < FRESH_MS;
+        summaries.push({
+          serviceLineNumber: row.serviceLineNumber,
+          accountReferenceId: row.accountReferenceId,
+          nickname,
+          active: ut.active ?? row.active,
+          address,
+          dishId,
+          routerId,
+          online,
+        });
+      }
+    }
+
+    cachedServiceLines = summaries;
+    cachedServiceLinesAt = Date.now();
+    return summaries;
   }
 
   async function withDishGateway<T>(
@@ -642,6 +805,17 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
   async function handle(route: string): Promise<CloudResult> {
     if (!readCookie()) return NOT_CONNECTED;
     try {
+      if (route === "/cloud/service-lines") {
+        const lines = await withFreshCookie((cookie) => listServiceLines(cookie));
+        return {
+          status: 200,
+          body: {
+            lines,
+            selectedServiceLine,
+            selectedDishId,
+          },
+        };
+      }
       if (route === "/cloud/account") {
         const body = await withFreshCookie(async (cookie) => {
           const { acc, sl } = await resolveIds(cookie);
@@ -652,6 +826,7 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
               () => null,
             ),
           ]);
+          rememberLineRouters(serviceLine);
           if (telemetry) rememberController(telemetry);
           rememberDish(telemetry, serviceLine);
           return { identity, serviceLine, deviceTelemetry: deviceTelemetryFrom(telemetry) };
@@ -1104,10 +1279,31 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     return applyRouterConfigUpdate(update);
   }
 
+  function selectServiceLine(selection: {
+    serviceLineNumber?: string | null;
+    dishId?: string | null;
+    routerId?: string | null;
+  }): CloudResult {
+    selectedServiceLine = selection.serviceLineNumber?.trim() || null;
+    selectedDishId = selection.dishId?.trim() || null;
+    selectedRouterId = selection.routerId?.trim() || null;
+    forgetLineCache();
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        selectedServiceLine,
+        selectedDishId,
+        selectedRouterId,
+      },
+    };
+  }
+
   return {
     handle,
     connect,
     disconnect,
+    selectServiceLine,
     updateClient,
     updateDishConfig,
     runDishAction,

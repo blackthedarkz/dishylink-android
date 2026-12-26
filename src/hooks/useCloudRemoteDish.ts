@@ -21,7 +21,7 @@ export interface CloudRemoteDish {
   refresh: () => void;
 }
 
-export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
+export function useCloudRemoteDish(active: boolean, selectionVersion = 0): CloudRemoteDish {
   const [status, setStatus] = useState<DishStatusJson | null>(null);
   const [obstructionMap, setObstructionMap] = useState<DishObstructionMapJson | null>(null);
   const [clientCount, setClientCount] = useState<number | null>(null);
@@ -62,15 +62,16 @@ export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
 
   useEffect(() => {
     disposedRef.current = false;
+    setStatus(null);
+    setObstructionMap(null);
+    setClientCount(null);
+    setLastUpdatedMs(null);
     if (!active) {
-      setStatus(null);
-      setObstructionMap(null);
-      setClientCount(null);
-      setLastUpdatedMs(null);
       setRefreshing(false);
       return;
     }
 
+    inFlightRef.current = false;
     void pollNow(true);
     const timerId = window.setInterval(() => {
       void pollNow(false);
@@ -90,7 +91,7 @@ export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("dishydroid:resume", onVisibility);
     };
-  }, [active, pollNow]);
+  }, [active, selectionVersion, pollNow]);
 
   const refresh = useCallback(() => {
     if (!active) return;

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6 (Atualização Web OTA — sem precisar reinstalar o APK)
+
+- **Seletor multi-antena para contas Starlink com mais de uma antena:**
+  - Quando o celular está conectado em um Wi-Fi da Starlink, o app abre automaticamente direto na antena conectada localmente (com telemetria em tempo real).
+  - Pelo novo seletor na barra superior, é possível alternar com 1 toque para qualquer outra antena / linha de serviço da sua conta Starlink — atualizando Painel Remoto, Dispositivos da Rede, Uso de Dados (faturamento), Configurações da Antena e do Roteador para a antena escolhida — e voltar para o Wi-Fi local quando quiser.
+  - Fora da rede Starlink (4G/5G), o seletor permite alternar entre todas as antenas da conta e lembra a última antena escolhida.
+
 ## v0.5 (Atualização Web OTA — sem precisar reinstalar o APK)
 
 - **Corrigido contador de Dispositivos marcando 0 no Modo Remoto:** o Painel Remoto agora consulta diretamente a lista real de clientes conectados pelo gateway da conta Starlink (`/cloud/router-clients`), exibindo o número exato de dispositivos conectados em tempo real (em vez do valor `0` desatualizado do cache de telemetria).

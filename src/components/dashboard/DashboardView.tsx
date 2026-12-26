@@ -73,6 +73,8 @@ interface DashboardViewProps {
   onOpenDevice: (entryKey: string) => void;
   /** Connected Starlink Cloud account, used for remote dashboard away from LAN. */
   cloudAccount?: CloudAccount | null;
+  /** True when user picked another account antenna while connected to a local Starlink Wi-Fi. */
+  forceRemote?: boolean;
   remoteDishStatus?: DishStatusJson | null;
   remoteClientCount?: number | null;
   remoteLastUpdatedMs?: number | null;
@@ -106,6 +108,7 @@ export function DashboardView({
   onExpandTerminal,
   onOpenDevice,
   cloudAccount = null,
+  forceRemote = false,
   remoteDishStatus = null,
   remoteClientCount = null,
   remoteLastUpdatedMs = null,
@@ -160,7 +163,10 @@ export function DashboardView({
     </DetailsModal>
   );
 
-  if (connectionState === "unreachable" && status === null && samples.length === 0) {
+  if (
+    forceRemote ||
+    (connectionState === "unreachable" && status === null && samples.length === 0)
+  ) {
     if (cloudAccount && onOpenPanel && onOpenSettings) {
       return (
         <>

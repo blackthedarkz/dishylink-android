@@ -8,6 +8,7 @@ import { useObserverLocation } from "./hooks/useObserverLocation";
 import { usePanelRouting, requestPanel } from "./hooks/usePanelRouting";
 import { useCloudAccount } from "./hooks/useCloudAccount";
 import { useCloudRemoteDish } from "./hooks/useCloudRemoteDish";
+import { useDishSelector } from "./hooks/useDishSelector";
 import { useOutageNotifications } from "./hooks/useOutageNotifications";
 import { useThermalEvents } from "./hooks/useThermalEvents";
 import { useDeviceAlerts } from "./hooks/useDeviceAlerts";
@@ -70,11 +71,19 @@ export default function App() {
   );
   const telemetry = useDishTelemetry();
   const awayFromLan = telemetry.connectionState === "unreachable";
-  const cloudAccount = useCloudAccount(awayFromLan);
+  const lanDishOnline = telemetry.connectionState === "online";
+  const localDishId = telemetry.deviceInfo?.id ?? telemetry.status?.deviceInfo?.id;
+  const dishSelector = useDishSelector(lanDishOnline, localDishId);
+  const viewingRemote = awayFromLan || dishSelector.remoteOverride;
+  const cloudAccount = useCloudAccount(viewingRemote || dishSelector.lines.length > 0);
   const cloudReady = cloudAccount.status === "ready" && cloudAccount.data !== null;
-  const remoteDish = useCloudRemoteDish(awayFromLan && cloudReady);
-  const effectiveStatus = telemetry.status ?? remoteDish.status;
-  const effectiveObstructionMap = telemetry.obstructionMap ?? remoteDish.obstructionMap;
+  const remoteDish = useCloudRemoteDish(viewingRemote && cloudReady, dishSelector.selectionVersion);
+  const effectiveStatus = dishSelector.remoteOverride
+    ? remoteDish.status
+    : (telemetry.status ?? remoteDish.status);
+  const effectiveObstructionMap = dishSelector.remoteOverride
+    ? remoteDish.obstructionMap
+    : (telemetry.obstructionMap ?? remoteDish.obstructionMap);
 
   const { observerLocation, onLocationSaved, onClearLocation } = useObserverLocation(
     telemetry.dishLocation?.lla,
@@ -95,11 +104,14 @@ export default function App() {
     [telemetry.outageEvents, persistedOutages],
   );
   const outageReports = useOutageReports();
-  const routerNetwork = useRouterNetwork(openPanel === "network" || openPanel === "settings");
+  const routerNetwork = useRouterNetwork(
+    openPanel === "network" || openPanel === "settings",
+    dishSelector.remoteOverride,
+  );
   const routerUnreachable = useRouterUnreachable(
     routerNetwork.routerReachable,
     telemetry.status,
-    telemetry.connectionState === "online",
+    telemetry.connectionState === "online" && !dishSelector.remoteOverride,
   );
 
   useEffect(() => armAlertSoundOnFirstGesture(), []);
@@ -151,6 +163,8 @@ export default function App() {
             <TopBar
               connectionState={telemetry.connectionState}
               cloudRemoteOnline={cloudReady}
+              dishSelector={dishSelector}
+              localDishId={localDishId}
               status={effectiveStatus}
               theme={theme}
               onCycleTheme={cycleTheme}
@@ -185,6 +199,7 @@ export default function App() {
               onExpandTerminal={() => setOpenPanel("terminal")}
               onOpenDevice={openNetworkDevice}
               cloudAccount={cloudReady ? cloudAccount.data : null}
+              forceRemote={dishSelector.remoteOverride}
               remoteDishStatus={remoteDish.status}
               remoteClientCount={remoteDish.clientCount}
               remoteLastUpdatedMs={remoteDish.lastUpdatedMs}
@@ -235,7 +250,7 @@ export default function App() {
           onClose={() => setOpenPanel(null)}
           size='wide'
         >
-          <DataUsagePanel defaultCloud={awayFromLan} />
+          <DataUsagePanel defaultCloud={viewingRemote} />
         </DetailsModal>
       )}
       {/* Account modal */}
@@ -272,11 +287,14 @@ export default function App() {
           onClose={() => setOpenPanel(null)}
           status={effectiveStatus}
           hardwareVersion={
-            telemetry.deviceInfo?.hardwareVersion ?? effectiveStatus?.deviceInfo?.hardwareVersion
+            dishSelector.remoteOverride
+              ? effectiveStatus?.deviceInfo?.hardwareVersion
+              : (telemetry.deviceInfo?.hardwareVersion ?? effectiveStatus?.deviceInfo?.hardwareVersion)
           }
           wifiConfig={routerNetwork.wifiConfig}
           clients={routerNetwork.clients}
           initialTab={settingsTab}
+          forceCloud={dishSelector.remoteOverride}
           routerReachable={routerNetwork.routerReachable}
           routerViaAccount={routerNetwork.wifiConfigViaAccount}
           routerUnreachable={routerUnreachable}

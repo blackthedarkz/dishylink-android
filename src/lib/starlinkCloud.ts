@@ -328,6 +328,45 @@ export async function fetchCloudDishObstructionMap(
   return obstructionMap;
 }
 
+export interface CloudServiceLineSummary {
+  serviceLineNumber: string;
+  accountReferenceId: string;
+  nickname?: string;
+  active?: boolean;
+  address?: string;
+  dishId?: string;
+  routerId?: string;
+  online?: boolean;
+}
+
+export interface CloudServiceLinesResponse {
+  lines: CloudServiceLineSummary[];
+  selectedServiceLine: string | null;
+  selectedDishId: string | null;
+}
+
+export function fetchCloudServiceLines(signal?: AbortSignal): Promise<CloudServiceLinesResponse> {
+  return cloudGet<CloudServiceLinesResponse>("/cloud/service-lines", signal);
+}
+
+export async function selectCloudServiceLine(selection: {
+  serviceLineNumber?: string | null;
+  dishId?: string | null;
+  routerId?: string | null;
+}): Promise<void> {
+  const { status, body } = await cloudRequest({
+    path: "/cloud/select-line",
+    method: "POST",
+    body: selection,
+  });
+  if (status === 428) throw new CloudNotConnectedError();
+  if (status < 200 || status >= 300) {
+    const message = (body as { message?: string } | null)?.message ?? `HTTP ${status}`;
+    throw new Error(message);
+  }
+  noteCloudSessionChanged();
+}
+
 export async function runCloudDishAction(
   action: "reboot" | "stow" | "unstow" | "clearObstructionMap" | "factoryReset",
 ): Promise<void> {

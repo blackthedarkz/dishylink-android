@@ -31,15 +31,22 @@ export interface DishSettingsState {
 let dishClientPromise: Promise<DishClient> | null = null;
 export const loadDishClient = () => (dishClientPromise ??= DishClient.load("dish"));
 
-export function useDishSettings(): DishSettingsState {
+export function useDishSettings(forceCloud = false): DishSettingsState {
   const { config, error } = useSyncExternalStore(subscribeToDishSettings, readDishSettings);
   const [saving, setSaving] = useState(false);
-  const [viaAccount, setViaAccount] = useState(false);
+  const [viaAccount, setViaAccount] = useState(forceCloud);
 
   // Nothing to show and nothing gone wrong means the read is still out.
   const loading = config === null && error === null;
 
   const loadConfig = useCallback(async () => {
+    if (forceCloud) {
+      const cloudConfig = await fetchCloudDishConfig(AbortSignal.timeout(12_000));
+      if (!cloudConfig) throw new Error("Couldn't read remote dish config");
+      setDishConfig(cloudConfig);
+      setViaAccount(true);
+      return;
+    }
     try {
       const dishClient = await loadDishClient();
       const lanConfig = await dishClient.getConfig(AbortSignal.timeout(4_000));
@@ -57,7 +64,7 @@ export function useDishSettings(): DishSettingsState {
       }
       throw lanError;
     }
-  }, []);
+  }, [forceCloud]);
 
   useEffect(() => {
     let disposed = false;

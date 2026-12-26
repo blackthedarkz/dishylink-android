@@ -186,6 +186,15 @@ export async function androidCloudTransport(request: CloudRequest): Promise<Clou
     return cloudHandler.updateRouterConfig(request.body as RouterConfigUpdate);
   }
 
+  if (route === "/cloud/select-line" && method === "POST") {
+    const body = (request.body ?? {}) as {
+      serviceLineNumber?: string | null;
+      dishId?: string | null;
+      routerId?: string | null;
+    };
+    return cloudHandler.selectServiceLine(body);
+  }
+
   if (route === "/cloud/session") {
     if (method === "POST") {
       const cookie =

@@ -291,7 +291,7 @@ export interface RouterNetwork {
   refreshConfig: () => void;
 }
 
-export function useRouterNetwork(active: boolean): RouterNetwork {
+export function useRouterNetwork(active: boolean, forceCloud = false): RouterNetwork {
   const [clients, setClients] = useState<WifiClientJson[]>([]);
   const [wifiConfig, setWifiConfig] = useState<WifiNetworkConfigJson | null>(null);
   const [routerReachable, setRouterReachable] = useState<boolean | null>(null);
@@ -321,6 +321,12 @@ export function useRouterNetwork(active: boolean): RouterNetwork {
 
   useEffect(() => {
     if (!active) return;
+    if (forceCloud) {
+      setRouterReachable(false);
+      setAccountRosterRequested(true);
+      setAccountRosterError(null);
+      return;
+    }
     let disposed = false;
     let timerId = 0;
     let samplesTimerId = 0;
@@ -497,7 +503,7 @@ export function useRouterNetwork(active: boolean): RouterNetwork {
       lastSampleMsRef.current = 0;
       setThroughputHistory(new Map());
     };
-  }, [active]);
+  }, [active, forceCloud]);
 
   useEffect(() => {
     if (!active) return;

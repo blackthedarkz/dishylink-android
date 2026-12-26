@@ -14,10 +14,14 @@ import { formatUptime } from "../../lib/format";
 import { AlertsMenu } from "../alerts/AlertsMenu";
 import { AppLogo } from "../../assets/icons/AppLogo";
 import type { DeviceAlerts } from "../../hooks/useDeviceAlerts";
+import type { DishSelectorState } from "../../hooks/useDishSelector";
+import { DishSelector } from "./DishSelector";
 
 interface TopBarProps {
   connectionState: DishConnectionState;
   cloudRemoteOnline?: boolean;
+  dishSelector?: DishSelectorState;
+  localDishId?: string;
   status: DishStatusJson | null;
   theme: ThemeName;
   onCycleTheme: () => void;
@@ -62,6 +66,8 @@ const iconButton =
 export function TopBar({
   connectionState,
   cloudRemoteOnline = false,
+  dishSelector,
+  localDishId,
   status,
   theme,
   onCycleTheme,
@@ -72,7 +78,13 @@ export function TopBar({
 }: TopBarProps) {
   const { t } = useTranslation();
   const ThemeIcon = THEME_ICON[theme];
-  const showingRemote = connectionState === "unreachable" && cloudRemoteOnline;
+  const lanOnline = connectionState === "online";
+  const showingRemote =
+    (connectionState === "unreachable" && cloudRemoteOnline) ||
+    Boolean(dishSelector?.remoteOverride);
+  const showSelector =
+    Boolean(dishSelector) &&
+    (dishSelector!.lines.length > 1 || showingRemote || (lanOnline && dishSelector!.lines.length > 0));
 
   return (
     <header className='sticky top-0 z-20 flex items-center justify-between gap-2 sm:gap-4 bg-gradient-to-b from-[color-mix(in_srgb,var(--page)_72%,transparent)] via-[color-mix(in_srgb,var(--page)_42%,transparent)] to-transparent max-[640px]:bg-none max-[640px]:bg-[color-mix(in_srgb,var(--page)_88%,transparent)] max-[640px]:backdrop-blur-md px-3.5 sm:px-6 pt-3.5 pb-3.5 sm:pb-4'>
@@ -82,7 +94,18 @@ export function TopBar({
       </div>
       <div className='flex flex-none flex-wrap items-center justify-end gap-2 sm:gap-3'>
         <div className='flex items-center gap-2.5'>
-          {showingRemote ? (
+          {showSelector && dishSelector ? (
+            <DishSelector
+              lines={dishSelector.lines}
+              activeCloudLine={dishSelector.activeCloudLine}
+              lanOnline={lanOnline}
+              localDishId={localDishId}
+              remoteOverride={dishSelector.remoteOverride}
+              switching={dishSelector.switching}
+              onSelectLocal={dishSelector.selectLocal}
+              onSelectLine={(line) => void dishSelector.selectLine(line)}
+            />
+          ) : showingRemote ? (
             <span className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-400/25 bg-sky-500/12 px-2.5 py-1 text-[11.5px] font-semibold text-sky-300'>
               <span className={`${statusDot} bg-sky-400 animate-[status-pulse_2.2s_steps(6)_infinite]`} />
               Remoto
