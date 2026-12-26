@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2
+
+- **Reconexão instantânea ao voltar do segundo plano:** pausado o polling da antena enquanto o app está minimizado (evitando falsos timeouts/desconexões) e adicionado hook nativo `onResume()` em `MainActivity.kt` + `LocalProxyServer.onAppResumed()` para zerar backoff, limpar sockets ociosos e reconectar em milissegundos.
+- **Releases OTA inteligentes (somente web quando não houver mudança nativa):** o workflow agora envia apenas `web-bundle.zip` quando não há alterações em `android/`, aplicando correções automaticamente sem precisar reinstalar o APK.
+
 ## v0.1
 
 - Lançamento inicial do **DishyDroid** (`com.blackthedarkz.dishydroid`) — porte independente para Android baseado no projeto open-source [DaveyHert/dishylink](https://github.com/DaveyHert/dishylink) (Licença MIT).

@@ -46,7 +46,7 @@ class LocalProxyServer(private val context: Context) {
         private const val PREFS_NAME = "dishylink_prefs"
         private const val KEY_DISH_IP = "dish_ip"
         private const val KEY_ROUTER_IP = "router_ip"
-        private const val LAN_BACKOFF_MS = 6_000L
+        private const val LAN_BACKOFF_MS = 3_000L
 
         private val ALLOWED_STARLINK_HOSTS = setOf(
             "api.starlink.com",
@@ -140,6 +140,20 @@ class LocalProxyServer(private val context: Context) {
         } catch (_: Exception) {
         }
         workers.shutdownNow()
+    }
+
+    /** Called when the user returns to the app: clears any background backoff
+     *  and evicts half-open idle sockets so the dish reconnects immediately. */
+    fun onAppResumed() {
+        dishBackoffUntil.set(0L)
+        routerBackoffUntil.set(0L)
+        if (!workers.isShutdown) {
+            runCatching {
+                workers.execute {
+                    runCatching { lanClient.connectionPool.evictAll() }
+                }
+            }
+        }
     }
 
     /** Returns true if the device currently has a Wi-Fi or Ethernet (local LAN) transport. */

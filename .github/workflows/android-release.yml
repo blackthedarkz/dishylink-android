@@ -7,9 +7,18 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build or re-sign (e.g. v0.1)"
+        description: "Release tag to build or re-sign (e.g. v0.2)"
         required: true
-        default: "v0.1"
+        default: "v0.2"
+      mode:
+        description: "Release mode: auto (APK only if android/ changed), ota (web-bundle.zip only), apk (force full APK)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - ota
+          - apk
 
 permissions:
   contents: write
@@ -23,6 +32,34 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
+
+      - name: Determine release mode (OTA web-only vs Full APK)
+        id: mode
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          INPUT_MODE: ${{ inputs.mode || 'auto' }}
+        run: |
+          if [ "$INPUT_MODE" = "ota" ]; then
+            echo "build_apk=false" >> "$GITHUB_OUTPUT"
+            echo "Mode: OTA web-only (manual)"
+            exit 0
+          fi
+          if [ "$INPUT_MODE" = "apk" ]; then
+            echo "build_apk=true" >> "$GITHUB_OUTPUT"
+            echo "Mode: Full APK (manual)"
+            exit 0
+          fi
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+          if [ -z "$PREV_TAG" ]; then
+            echo "build_apk=true" >> "$GITHUB_OUTPUT"
+            echo "Mode: Full APK (initial release)"
+          elif git diff --name-only "${PREV_TAG}..${TAG}" -- android/ | grep -q .; then
+            echo "build_apk=true" >> "$GITHUB_OUTPUT"
+            echo "Mode: Full APK (native android/ files changed since $PREV_TAG)"
+          else
+            echo "build_apk=false" >> "$GITHUB_OUTPUT"
+            echo "Mode: OTA web-only (no native android/ changes since $PREV_TAG)"
+          fi
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,12 +78,14 @@ jobs:
           zip -r ../web-bundle.zip .
 
       - name: Copy web bundle into Android assets
+        if: steps.mode.outputs.build_apk == 'true'
         run: |
           rm -rf android/app/src/main/assets/web
           mkdir -p android/app/src/main/assets
           cp -r dist android/app/src/main/assets/web
 
       - name: Decode permanent Android release keystore
+        if: steps.mode.outputs.build_apk == 'true'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -57,17 +96,20 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/dishylink-release.keystore
 
       - name: Set up JDK 17
+        if: steps.mode.outputs.build_apk == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
       - name: Set up Gradle
+        if: steps.mode.outputs.build_apk == 'true'
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.8"
 
       - name: Build signed Android APK
+        if: steps.mode.outputs.build_apk == 'true'
         working-directory: android
         env:
           DISHYLINK_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
@@ -79,15 +121,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          BUILD_APK: ${{ steps.mode.outputs.build_apk }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "DishyDroid-${TAG}-android.apk"
+          ASSETS=(web-bundle.zip)
+          if [ "$BUILD_APK" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "DishyDroid-${TAG}-android.apk"
+            ASSETS=("DishyDroid-${TAG}-android.apk" web-bundle.zip)
+          fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists — replacing assets with consistently signed APK..."
-            gh release upload "$TAG" \
-              "DishyDroid-${TAG}-android.apk" \
-              web-bundle.zip \
-              --clobber
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
             TAG_NOTES=$(git tag -l --format='%(contents)' "$TAG" | sed '/^[[:space:]]*$/d')
             if [ -n "$TAG_NOTES" ]; then
@@ -106,9 +149,13 @@ jobs:
               } > release-notes.md
             fi
 
+            TITLE="DishyDroid ${TAG}"
+            if [ "$BUILD_APK" != "true" ]; then
+              TITLE="DishyDroid ${TAG} (OTA)"
+            fi
+
             gh release create "$TAG" \
-              --title "DishyDroid ${TAG}" \
+              --title "$TITLE" \
               --notes-file release-notes.md \
-              "DishyDroid-${TAG}-android.apk" \
-              web-bundle.zip
+              "${ASSETS[@]}"
           fi

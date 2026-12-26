@@ -117,6 +117,7 @@ export function useDishTelemetry(): DishTelemetry {
     let statusInFlight = false;
     const pollStatus = async () => {
       if (!client || statusInFlight) return;
+      if (window.dishylinkAndroid && document.visibilityState === "hidden") return;
       statusInFlight = true;
       try {
         const dishStatus = await client.getStatus(AbortSignal.timeout(4_000));
@@ -125,7 +126,9 @@ export function useDishTelemetry(): DishTelemetry {
         setLastStatusAtMs(Date.now());
         setConnectionState("online");
       } catch {
-        if (!disposed) setConnectionState("unreachable");
+        if (!disposed && document.visibilityState !== "hidden") {
+          setConnectionState("unreachable");
+        }
       } finally {
         statusInFlight = false;
       }
@@ -156,6 +159,7 @@ export function useDishTelemetry(): DishTelemetry {
     let historyInFlight = false;
     const pollHistory = async () => {
       if (!client || historyInFlight) return;
+      if (window.dishylinkAndroid && document.visibilityState === "hidden") return;
       historyInFlight = true;
       try {
         const history = await client.getHistory(AbortSignal.timeout(4_000));
@@ -174,6 +178,7 @@ export function useDishTelemetry(): DishTelemetry {
     let obstructionInFlight = false;
     const pollObstructionMap = async () => {
       if (!client || obstructionInFlight) return;
+      if (window.dishylinkAndroid && document.visibilityState === "hidden") return;
       obstructionInFlight = true;
       try {
         const skyMap = await client.getObstructionMap(AbortSignal.timeout(10_000));
@@ -188,6 +193,7 @@ export function useDishTelemetry(): DishTelemetry {
     let locationResolved = false;
     const pollLocation = async () => {
       if (!client || locationResolved) return;
+      if (window.dishylinkAndroid && document.visibilityState === "hidden") return;
       try {
         const location = await client.getLocation(AbortSignal.timeout(10_000));
         if (disposed) return;
@@ -202,6 +208,14 @@ export function useDishTelemetry(): DishTelemetry {
         }
       }
     };
+
+    const handleResume = () => {
+      if (disposed || document.visibilityState === "hidden") return;
+      void pollStatus();
+      void pollHistory();
+    };
+    document.addEventListener("visibilitychange", handleResume);
+    window.addEventListener("dishydroid:resume", handleResume);
 
     (async () => {
       try {
@@ -230,6 +244,8 @@ export function useDishTelemetry(): DishTelemetry {
 
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", handleResume);
+      window.removeEventListener("dishydroid:resume", handleResume);
       unsubscribeRouterStatus();
       timerIds.forEach((timerId) => window.clearInterval(timerId));
     };

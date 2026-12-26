@@ -388,7 +388,17 @@ export function startAndroidRecorder(): () => void {
       .catch(() => {});
   }, SAMPLER_RECORD_MS);
 
+  const handleResume = () => {
+    if (document.visibilityState === "hidden") return;
+    routerBackoffUntilMs = 0;
+    void drainOnce();
+  };
+  document.addEventListener("visibilitychange", handleResume);
+  window.addEventListener("dishydroid:resume", handleResume);
+
   return () => {
+    document.removeEventListener("visibilitychange", handleResume);
+    window.removeEventListener("dishydroid:resume", handleResume);
     clearInterval(drainTimer);
     clearInterval(pollTimer);
     clearInterval(recordTimer);

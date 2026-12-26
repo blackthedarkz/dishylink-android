@@ -150,6 +150,20 @@ class MainActivity : AppCompatActivity() {
         appUpdater.checkInBackground()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::proxyServer.isInitialized) {
+            proxyServer.onAppResumed()
+        }
+        if (::webView.isInitialized) {
+            webView.onResume()
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new Event('dishydroid:resume'));",
+                null
+            )
+        }
+    }
+
     fun applySystemBarTheme(isLight: Boolean) {
         val bgColor = if (isLight) Color.parseColor("#F4F3EE") else Color.BLACK
         val style = if (isLight) {

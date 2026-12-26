@@ -460,9 +460,7 @@ export function AppSettingsTab({ clients }: { clients: WifiClientJson[] }) {
           Sobre e Licenças
         </div>
         <div className='flex flex-col gap-2 text-[12px] leading-relaxed text-muted-foreground'>
-          <p className='m-0 font-semibold text-foreground'>
-            DishyDroid v{__APP_VERSION__} <span className='font-normal text-muted-foreground'>(v0.1)</span>
-          </p>
+          <p className='m-0 font-semibold text-foreground'>DishyDroid v{__APP_VERSION__}</p>
           <p className='m-0'>
             Aplicativo independente e não oficial. Sem vínculo ou afiliação com Davey Hert (criador
             do Dishylink) nem com a SpaceX / Starlink.
