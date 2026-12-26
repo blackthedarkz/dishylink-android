@@ -6,7 +6,30 @@
 >
 > O **DishyDroid** é um aplicativo independente e não oficial para Android, mantido por **blackthedarkz** e **sem qualquer vínculo ou afiliação com Davey Hert (criador do Dishylink) nem com a SpaceX / Starlink**.
 
-Aplicativo Android open-source para monitorar e controlar sua antena e roteador Starlink diretamente pela rede local (LAN), continuando funcional mesmo durante quedas de internet — e operando também em dados móveis (4G/5G) para consulta de conta, histórico local, satélites e teste de velocidade.
+Aplicativo Android open-source para monitorar e controlar sua antena e roteador Starlink diretamente pela rede local (LAN), continuando funcional mesmo durante quedas de internet — e operando também em dados móveis (4G/5G) com **Painel Remoto**, **seletor multi-antena**, gerenciamento de dispositivos, configurações da antena/roteador, histórico local e satélites 3D.
+
+## Capturas de Tela
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/remote-dashboard.png" alt="Painel Remoto DishyDroid" width="210" /><br />
+      <sub><b>Painel Remoto (Nuvem)</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/dish-selector.png" alt="Seletor Multi-Antena" width="210" /><br />
+      <sub><b>Seletor Multi-Antena</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/network-devices.png" alt="Dispositivos Conectados" width="210" /><br />
+      <sub><b>Rede e Dispositivos</b></sub>
+    </td>
+    <td align="center" width="25%">
+      <img src="docs/screenshots/settings-dish.png" alt="Configurações da Antena" width="210" /><br />
+      <sub><b>Configurações da Antena</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## Download
 
@@ -14,6 +37,7 @@ Baixe o APK assinado mais recente em [Releases](https://github.com/blackthedarkz
 
 1. Instale o APK no seu Android (habilite a instalação de fontes desconhecidas se solicitado).
 2. Conecte o celular ao **Wi-Fi da sua Starlink** e abra o **DishyDroid** — os dados da antena e do roteador aparecem automaticamente.
+3. Fora de casa (4G/5G), conecte sua **Conta Starlink** para acompanhar status ao vivo, gerenciar dispositivos, alterar configurações e alternar entre múltiplas antenas.
 
 ---
 
