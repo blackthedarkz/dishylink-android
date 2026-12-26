@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.7 (Novo APK Assinado)
+
+- **Novo ícone oficial do DishyDroid:** aplicada a nova arte espacial com antena retangular, anéis orbitais e satélites em órbita como ícone adaptativo Android (compatível com launchers redondos, squircle, quadrados e ícones temáticos), barra superior do app, favicon e README do GitHub.
+- **Inclui todas as melhorias das versões OTA v0.3–v0.6 embutidas diretamente no APK:** Painel Remoto redesenhado, seletor multi-antena (abre direto no Wi-Fi local e permite alternar entre todas as antenas da conta), contador real de dispositivos conectados, carregamento automático da aba Rede e configurações/ações remotas da antena e roteador.
+
 ## v0.6 (Atualização Web OTA — sem precisar reinstalar o APK)
 
 - **Seletor multi-antena para contas Starlink com mais de uma antena:**

@@ -11,8 +11,8 @@ android {
         applicationId = "com.blackthedarkz.dishydroid"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 7
+        versionName = "0.7"
     }
 
     signingConfigs {

@@ -1,4 +1,4 @@
-# <img src="docs/logo.svg" alt="DishyDroid" width="34" height="34" align="top"> DishyDroid
+# <img src="docs/logo.png" alt="DishyDroid" width="38" height="38" align="top"> DishyDroid
 
 *Monitor local independente para antenas Starlink no Android (baseado no projeto open-source Dishylink).*
 
