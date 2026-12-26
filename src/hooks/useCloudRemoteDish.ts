@@ -6,13 +6,16 @@ import type { DishObstructionMapJson, DishStatusJson } from "@core/dishClient";
 import {
   fetchCloudDishObstructionMap,
   fetchCloudDishStatus,
+  fetchCloudRouterClients,
 } from "../lib/starlinkCloud";
+import { isClientDevice } from "../components/network/networkFormat";
 
 const REMOTE_STATUS_POLL_MS = 15_000;
 
 export interface CloudRemoteDish {
   status: DishStatusJson | null;
   obstructionMap: DishObstructionMapJson | null;
+  clientCount: number | null;
   lastUpdatedMs: number | null;
   refreshing: boolean;
   refresh: () => void;
@@ -21,6 +24,7 @@ export interface CloudRemoteDish {
 export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
   const [status, setStatus] = useState<DishStatusJson | null>(null);
   const [obstructionMap, setObstructionMap] = useState<DishObstructionMapJson | null>(null);
+  const [clientCount, setClientCount] = useState<number | null>(null);
   const [lastUpdatedMs, setLastUpdatedMs] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const inFlightRef = useRef(false);
@@ -31,8 +35,9 @@ export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
     inFlightRef.current = true;
     setRefreshing(true);
     try {
-      const [nextStatus, nextObstruction] = await Promise.all([
+      const [nextStatus, nextClients, nextObstruction] = await Promise.all([
         fetchCloudDishStatus(AbortSignal.timeout(12_000)).catch(() => null),
+        fetchCloudRouterClients(AbortSignal.timeout(12_000)).catch(() => null),
         includeObstruction
           ? fetchCloudDishObstructionMap(AbortSignal.timeout(12_000)).catch(() => null)
           : Promise.resolve(null),
@@ -40,6 +45,10 @@ export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
       if (disposedRef.current) return;
       if (nextStatus) {
         setStatus(nextStatus);
+        setLastUpdatedMs(Date.now());
+      }
+      if (nextClients) {
+        setClientCount(nextClients.filter(isClientDevice).length);
         setLastUpdatedMs(Date.now());
       }
       if (nextObstruction) {
@@ -56,6 +65,7 @@ export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
     if (!active) {
       setStatus(null);
       setObstructionMap(null);
+      setClientCount(null);
       setLastUpdatedMs(null);
       setRefreshing(false);
       return;
@@ -87,5 +97,5 @@ export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
     void pollNow(true);
   }, [active, pollNow]);
 
-  return { status, obstructionMap, lastUpdatedMs, refreshing, refresh };
+  return { status, obstructionMap, clientCount, lastUpdatedMs, refreshing, refresh };
 }

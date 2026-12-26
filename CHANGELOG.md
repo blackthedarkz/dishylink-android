@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5 (Atualização Web OTA — sem precisar reinstalar o APK)
+
+- **Corrigido contador de Dispositivos marcando 0 no Modo Remoto:** o Painel Remoto agora consulta diretamente a lista real de clientes conectados pelo gateway da conta Starlink (`/cloud/router-clients`), exibindo o número exato de dispositivos conectados em tempo real (em vez do valor `0` desatualizado do cache de telemetria).
+
 ## v0.4 (Atualização Web OTA — sem precisar reinstalar o APK)
 
 - **Novo visual espacial do Painel Remoto:**

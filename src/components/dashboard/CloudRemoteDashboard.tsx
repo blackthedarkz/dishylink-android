@@ -43,6 +43,7 @@ import type { SettingsTab } from "../../hooks/usePanelRouting";
 interface CloudRemoteDashboardProps {
   account: CloudAccount;
   remoteStatus: DishStatusJson | null;
+  remoteClientCount: number | null;
   lastUpdatedMs: number | null;
   refreshing: boolean;
   onRefresh: () => void;
@@ -70,6 +71,7 @@ function findPrimaryDevices(account: CloudAccount): {
 export function CloudRemoteDashboard({
   account,
   remoteStatus,
+  remoteClientCount,
   lastUpdatedMs,
   refreshing,
   onRefresh,
@@ -125,6 +127,12 @@ export function CloudRemoteDashboard({
   const updatedAt = lastUpdatedMs ?? dishTel?.timestampMs ?? null;
   const swVersion = remoteStatus?.deviceInfo?.softwareVersion ?? dishTel?.softwareVersion;
 
+  // Prefer the live client count from the cloud router gateway (same source as
+  // the Network panel); only fall back to cached account telemetry when > 0 so
+  // stale/zero telemetry never masks actually connected devices.
+  const connectedDeviceCount =
+    remoteClientCount ?? (routerTel?.clients && routerTel.clients > 0 ? routerTel.clients : null);
+
   const quickActions: {
     id: string;
     title: string;
@@ -138,7 +146,9 @@ export function CloudRemoteDashboard({
       id: "network",
       title: t("navigation.network"),
       subtitle:
-        routerTel?.clients != null ? `${routerTel.clients} conectados` : "Pausar e renomear",
+        connectedDeviceCount != null
+          ? `${connectedDeviceCount} conectados`
+          : "Pausar e renomear",
       Icon: WifiIcon,
       accentBg: "bg-sky-500/14 border-sky-500/20",
       accentText: "text-sky-400",
@@ -392,7 +402,7 @@ export function CloudRemoteDashboard({
           </div>
           <div className='w-full'>
             <div className='text-[20px] sm:text-[22px] font-bold tracking-tight tabular-nums text-foreground leading-tight'>
-              {routerTel?.clients != null ? routerTel.clients : "—"}
+              {connectedDeviceCount != null ? connectedDeviceCount : refreshing ? "…" : "—"}
             </div>
             <div className='mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-sky-400 group-hover:translate-x-0.5 transition-transform'>
               Gerenciar rede

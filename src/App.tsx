@@ -186,6 +186,7 @@ export default function App() {
               onOpenDevice={openNetworkDevice}
               cloudAccount={cloudReady ? cloudAccount.data : null}
               remoteDishStatus={remoteDish.status}
+              remoteClientCount={remoteDish.clientCount}
               remoteLastUpdatedMs={remoteDish.lastUpdatedMs}
               remoteRefreshing={remoteDish.refreshing}
               onRefreshRemote={handleRefreshRemote}

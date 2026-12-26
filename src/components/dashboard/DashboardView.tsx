@@ -74,6 +74,7 @@ interface DashboardViewProps {
   /** Connected Starlink Cloud account, used for remote dashboard away from LAN. */
   cloudAccount?: CloudAccount | null;
   remoteDishStatus?: DishStatusJson | null;
+  remoteClientCount?: number | null;
   remoteLastUpdatedMs?: number | null;
   remoteRefreshing?: boolean;
   onRefreshRemote?: () => void;
@@ -106,6 +107,7 @@ export function DashboardView({
   onOpenDevice,
   cloudAccount = null,
   remoteDishStatus = null,
+  remoteClientCount = null,
   remoteLastUpdatedMs = null,
   remoteRefreshing = false,
   onRefreshRemote,
@@ -166,6 +168,7 @@ export function DashboardView({
           <CloudRemoteDashboard
             account={cloudAccount}
             remoteStatus={remoteDishStatus}
+            remoteClientCount={remoteClientCount}
             lastUpdatedMs={remoteLastUpdatedMs}
             refreshing={remoteRefreshing}
             onRefresh={() => onRefreshRemote?.()}
