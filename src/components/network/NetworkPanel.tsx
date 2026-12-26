@@ -138,6 +138,27 @@ function NetworkPanelBody({
     if (network.clientsSource === "lan") setAccountRosterNoticeDismissed(false);
   }, [network.clientsSource]);
 
+  // Away from the Starlink LAN with an active account session: load the
+  // router's connected devices automatically instead of stopping at an error.
+  useEffect(() => {
+    if (
+      unreachable &&
+      !viaCloud &&
+      cloudStatus === "ready" &&
+      network.accountRosterStatus === "idle" &&
+      !network.accountRosterError
+    ) {
+      network.readRosterViaAccount();
+    }
+  }, [
+    unreachable,
+    viaCloud,
+    cloudStatus,
+    network.accountRosterStatus,
+    network.accountRosterError,
+    network.readRosterViaAccount,
+  ]);
+
   const devices = useMemo(() => network.clients.filter(isClientDevice), [network.clients]);
   // The viewer's own device pins to the top (like the app), then by throughput.
   //

@@ -71,9 +71,9 @@ function UsageBars({ buckets, range }: { buckets: UsageBucket[]; range: EnergyRa
   );
 }
 
-export function DataUsagePanel() {
+export function DataUsagePanel({ defaultCloud = false }: { defaultCloud?: boolean }) {
   const { t } = useTranslation();
-  const [source, setSource] = useState<UsageSource>("local");
+  const [source, setSource] = useState<UsageSource>(defaultCloud ? "cloud" : "local");
 
   return (
     <div>

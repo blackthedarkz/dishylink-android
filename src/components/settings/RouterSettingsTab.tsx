@@ -220,12 +220,20 @@ export function RouterSettingsTab({
       <SectionLabel>{t("settings.maintenance")}</SectionLabel>
       <DangerAction
         title={t("settings.rebootRouter")}
-        caption={answering ? t("settings.rebootRouterDesc") : t("settings.routerUnavailable")}
+        caption={
+          answering || accountConnected
+            ? t("settings.rebootRouterDesc")
+            : t("settings.routerUnavailable")
+        }
         buttonLabel={t("settings.reboot")}
         slideLabel={t("settings.slideRebootRouter")}
         confirmLabel={t("settings.rebootRouter")}
-        disabled={!answering}
+        disabled={!answering && !accountConnected}
         onRun={async () => {
+          if (!answering) {
+            await applyRouterConfigUpdate({ kind: "reboot" });
+            return t("settings.rebootRouterSent");
+          }
           const routerClient = await DishClient.load("router");
           await routerClient.reboot();
           return t("settings.rebootRouterSent");

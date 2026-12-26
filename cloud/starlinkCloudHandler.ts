@@ -9,6 +9,7 @@
 
 import { GrpcWebError, grpcWebUnaryCall } from "../core/grpcWeb";
 import type { DishConfigJson } from "../core/dishClient";
+import type { DishRemoteAction } from "../core/dishConfigUpdate";
 import type { RouterClientUpdate } from "../core/routerClientUpdate";
 import {
   meshNameRefusal,
@@ -28,7 +29,12 @@ const IDS_TTL_MS = 5 * 60_000; // account/service-line numbers change ~never; ca
  *  a snapshot that is no longer current; the others name one field and nothing
  *  else, so sending the same value twice is the same as sending it once. */
 function retriesWhenMissing(update: RouterConfigUpdate): boolean {
-  return update.kind === "bypass" || update.kind === "customDns" || update.kind === "factoryReset";
+  return (
+    update.kind === "bypass" ||
+    update.kind === "customDns" ||
+    update.kind === "factoryReset" ||
+    update.kind === "reboot"
+  );
 }
 
 /** The account has not named a router this write could target. Nothing is wrong
@@ -38,6 +44,13 @@ export class ControllerUnknownError extends Error {
   constructor() {
     super("Starlink has not reported a router on this account yet");
     this.name = "ControllerUnknownError";
+  }
+}
+
+export class DishUnknownError extends Error {
+  constructor() {
+    super("Starlink has not reported a dish on this account yet");
+    this.name = "DishUnknownError";
   }
 }
 
@@ -95,9 +108,27 @@ export interface CloudHandlerOptions {
     targetId: string,
     callGateway: (requestBytes: Uint8Array) => Promise<Uint8Array>,
   ) => Promise<Uint8Array>;
-  /** Trusted host callback: reads the local dish's identity and encodes exactly
-   *  one config change. Renderer-provided protobuf is never accepted. */
-  prepareDishConfigUpdate?: (changes: DishConfigJson) => Promise<Uint8Array>;
+  /** Trusted host callback: reads the dish's identity (or uses cloud targetId)
+   *  and encodes exactly one config change. Renderer-provided protobuf is never
+   *  accepted. */
+  prepareDishConfigUpdate?: (changes: DishConfigJson, targetId?: string) => Promise<Uint8Array>;
+  /** Trusted host callback: reads dish config through the cloud gateway. */
+  readDishConfig?: (
+    targetId: string,
+    callGateway: (requestBytes: Uint8Array) => Promise<Uint8Array>,
+  ) => Promise<unknown>;
+  /** Trusted host callback: reads live dish status through the cloud gateway. */
+  readDishStatus?: (
+    targetId: string,
+    callGateway: (requestBytes: Uint8Array) => Promise<Uint8Array>,
+  ) => Promise<unknown>;
+  /** Trusted host callback: reads dish obstruction map through the cloud gateway. */
+  readDishObstructionMap?: (
+    targetId: string,
+    callGateway: (requestBytes: Uint8Array) => Promise<Uint8Array>,
+  ) => Promise<unknown>;
+  /** Trusted host callback: encodes a remote dish maintenance action. */
+  prepareDishAction?: (action: DishRemoteAction, targetId: string) => Promise<Uint8Array>;
   /** Trusted host callback: encodes exactly one router config change against the
    *  target this handler resolved from the account. Unlike the callbacks above it
    *  reads nothing from the LAN, which is what lets a bypassed router — invisible
@@ -275,6 +306,10 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
   const deviceRetryDelayMs = options.deviceRetryDelayMs ?? 5_000;
   const prepareDeviceUpdate = options.prepareDeviceUpdate;
   const prepareDishConfigUpdate = options.prepareDishConfigUpdate;
+  const readDishConfig = options.readDishConfig;
+  const readDishStatus = options.readDishStatus;
+  const readDishObstructionMap = options.readDishObstructionMap;
+  const prepareDishAction = options.prepareDishAction;
   const prepareRouterConfigUpdate = options.prepareRouterConfigUpdate;
   const readRouterClients = options.readRouterClients;
   const readRouterConfig = options.readRouterConfig;
@@ -287,6 +322,8 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
   let cachedIdsAt = 0;
   let cachedControllerId: string | null = null;
   let cachedControllerIdAt = 0;
+  let cachedDishId: string | null = null;
+  let cachedDishIdAt = 0;
   let deviceMutationTail: Promise<void> = Promise.resolve();
 
   function forgetSession() {
@@ -296,6 +333,8 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     cachedIdsAt = 0;
     cachedControllerId = null;
     cachedControllerIdAt = 0;
+    cachedDishId = null;
+    cachedDishIdAt = 0;
   }
 
   /** Everything a restart would drop. A device the gateway says it cannot reach
@@ -510,6 +549,74 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     return true;
   }
 
+  function rememberDish(telemetry: unknown, serviceLine?: unknown): boolean {
+    const dishes = Object.entries(deviceTelemetryFrom(telemetry)).filter(
+      ([id, device]) => device.kind === "dish" && id.startsWith("ut"),
+    );
+    if (dishes.length > 0) {
+      dishes.sort(
+        (a, b) => Number(b[1].timestampMs ?? 0) - Number(a[1].timestampMs ?? 0),
+      );
+      cachedDishId = dishes[0][0];
+      cachedDishIdAt = Date.now();
+      return true;
+    }
+    const terminals = (
+      serviceLine as { content?: { userTerminals?: { userTerminalId?: string; active?: boolean }[] } }
+    )?.content?.userTerminals;
+    if (Array.isArray(terminals) && terminals.length > 0) {
+      const picked = terminals.find((t) => t.active !== false) ?? terminals[0];
+      const rawId = picked?.userTerminalId?.trim();
+      if (rawId) {
+        cachedDishId = rawId.startsWith("ut") ? rawId : `ut${rawId}`;
+        cachedDishIdAt = Date.now();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function resolveDishId(
+    cookie: string,
+    abortSignal?: AbortSignal,
+    cached = true,
+  ): Promise<string> {
+    if (cached && cachedDishId && Date.now() - cachedDishIdAt < IDS_TTL_MS) {
+      return cachedDishId;
+    }
+    const { acc, sl } = await resolveIds(cookie, abortSignal);
+    const telemetry = await apiPost(
+      "/device-data/cache/v1/telemetry",
+      cookie,
+      { accountNumber: acc },
+      abortSignal,
+    ).catch(() => null);
+    if (telemetry && rememberDish(telemetry)) return cachedDishId as string;
+    const serviceLine = await apiGet(`/webagg/v2/accounts/service-line/${sl}`, cookie, abortSignal).catch(
+      () => null,
+    );
+    if (serviceLine && rememberDish(null, serviceLine)) return cachedDishId as string;
+    throw new DishUnknownError();
+  }
+
+  async function withDishGateway<T>(
+    run: (
+      targetId: string,
+      callGateway: (requestBytes: Uint8Array) => Promise<Uint8Array>,
+    ) => Promise<T>,
+  ): Promise<T> {
+    const abortSignal = AbortSignal.timeout(deviceCallTimeoutMs);
+    return withFreshCookie(async (cookie) => {
+      const targetId = await resolveDishId(cookie, abortSignal);
+      return run(targetId, (requestBytes) =>
+        grpcWebUnaryCall(DEVICE_HANDLE, requestBytes, abortSignal, {
+          fetch: doFetch,
+          headers: { cookie },
+        }),
+      );
+    }, abortSignal);
+  }
+
   /** Run one bounded read against the account's controller: resolve the target,
    *  hand the callback a gateway bound to a fresh token, and let a session miss
    *  heal the way every other call here does. */
@@ -546,6 +653,7 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
             ),
           ]);
           if (telemetry) rememberController(telemetry);
+          rememberDish(telemetry, serviceLine);
           return { identity, serviceLine, deviceTelemetry: deviceTelemetryFrom(telemetry) };
         });
         return { status: 200, body };
@@ -585,11 +693,36 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
         const wifiConfig = await withRouterGateway(readRouterConfig);
         return { status: 200, body: { wifiConfig } };
       }
+      if (route === "/cloud/dish-config") {
+        if (!readDishConfig) return { status: 503, body: { error: "dish_config_unavailable" } };
+        const dishConfig = await withDishGateway(readDishConfig);
+        return { status: 200, body: { dishConfig } };
+      }
+      if (route === "/cloud/dish-status") {
+        if (!readDishStatus) return { status: 503, body: { error: "dish_status_unavailable" } };
+        const dishStatus = await withDishGateway(readDishStatus);
+        return { status: 200, body: { dishStatus } };
+      }
+      if (route === "/cloud/dish-obstruction") {
+        if (!readDishObstructionMap)
+          return { status: 503, body: { error: "dish_obstruction_unavailable" } };
+        const obstructionMap = await withDishGateway(readDishObstructionMap);
+        return { status: 200, body: { obstructionMap } };
+      }
       return { status: 404, body: { error: "unknown_cloud_route", route } };
     } catch (error) {
       // A dead session is a reconnect prompt (428), not a network fault (502).
       if (error instanceof SessionExpiredError) return NOT_CONNECTED;
       if (error instanceof ControllerUnknownError) return NO_CONTROLLER;
+      if (error instanceof DishUnknownError) {
+        return {
+          status: 503,
+          body: {
+            error: "dish_not_reported",
+            message: "Starlink hasn't reported your dish on this account yet.",
+          },
+        };
+      }
       return { status: 502, body: { error: "upstream_failed", message: (error as Error).message } };
     }
   }
@@ -719,9 +852,10 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     try {
       if (!prepareDishConfigUpdate)
         return { status: 503, body: { error: "dish_config_update_unavailable" } };
-      const requestBytes = await prepareDishConfigUpdate(changes);
       const abortSignal = AbortSignal.timeout(deviceCallTimeoutMs);
       await withFreshCookie(async (cookie) => {
+        const cloudTargetId = await resolveDishId(cookie, abortSignal).catch(() => undefined);
+        const requestBytes = await prepareDishConfigUpdate(changes, cloudTargetId);
         try {
           await grpcWebUnaryCall(DEVICE_HANDLE, requestBytes, abortSignal, {
             fetch: doFetch,
@@ -742,6 +876,60 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
           body: {
             error: "device_call_timeout",
             message: "Starlink did not answer the config change in time. Try again.",
+          },
+        };
+      }
+      return {
+        status: 502,
+        body: { error: "device_call_failed", message: (error as Error).message },
+      };
+    }
+  }
+
+  const VALID_DISH_ACTIONS: ReadonlySet<string> = new Set([
+    "reboot",
+    "stow",
+    "unstow",
+    "clearObstructionMap",
+    "factoryReset",
+  ]);
+
+  async function runDishAction(action: DishRemoteAction): Promise<CloudResult> {
+    if (!VALID_DISH_ACTIONS.has(action)) {
+      return { status: 400, body: { error: "bad_request" } };
+    }
+    if (!readCookie()) return NOT_CONNECTED;
+    try {
+      if (!prepareDishAction)
+        return { status: 503, body: { error: "dish_action_unavailable" } };
+      await withDishGateway(async (targetId, callGateway) => {
+        const requestBytes = await prepareDishAction(action, targetId);
+        try {
+          await callGateway(requestBytes);
+        } catch (error) {
+          if (error instanceof GrpcWebError && error.grpcStatus === 16)
+            throw new SessionExpiredError();
+          throw error;
+        }
+      });
+      return { status: 200, body: { ok: true } };
+    } catch (error) {
+      if (error instanceof SessionExpiredError) return NOT_CONNECTED;
+      if (error instanceof DishUnknownError) {
+        return {
+          status: 503,
+          body: {
+            error: "dish_not_reported",
+            message: "Starlink hasn't reported your dish on this account yet.",
+          },
+        };
+      }
+      if (error instanceof DOMException && error.name === "TimeoutError") {
+        return {
+          status: 504,
+          body: {
+            error: "device_call_timeout",
+            message: "Starlink did not answer the dish command in time. Try again.",
           },
         };
       }
@@ -850,7 +1038,10 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
       // the network goes. Neither is the far end refusing, and only the far end
       // can refuse.
       const seversItsOwnReply =
-        update.kind === "networks" || update.kind === "bypass" || update.kind === "factoryReset";
+        update.kind === "networks" ||
+        update.kind === "bypass" ||
+        update.kind === "factoryReset" ||
+        update.kind === "reboot";
       if (seversItsOwnReply && dispatched && !(error instanceof GrpcWebError)) {
         return { status: 200, body: { ok: true, applied: true } };
       }
@@ -900,7 +1091,7 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
       if (typeof update.displayName !== "string") return false;
       return meshNameRefusal(update.displayName) === null;
     }
-    if (update?.kind === "factoryReset") return true;
+    if (update?.kind === "factoryReset" || update?.kind === "reboot") return true;
     if (update?.kind !== "customDns") return false;
     if (!Array.isArray(update.nameservers)) return false;
     if (!update.nameservers.every((server) => typeof server === "string")) return false;
@@ -913,5 +1104,13 @@ export function createCloudHandler(options: CloudHandlerOptions = {}) {
     return applyRouterConfigUpdate(update);
   }
 
-  return { handle, connect, disconnect, updateClient, updateDishConfig, updateRouterConfig };
+  return {
+    handle,
+    connect,
+    disconnect,
+    updateClient,
+    updateDishConfig,
+    runDishAction,
+    updateRouterConfig,
+  };
 }

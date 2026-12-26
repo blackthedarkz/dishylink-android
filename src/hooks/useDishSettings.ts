@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { DishClient, type DishConfigJson } from "@core/dishClient";
 import { applyDishConfigUpdate } from "../lib/dishConfigUpdate";
+import { fetchCloudDishConfig } from "../lib/starlinkCloud";
 import {
   readDishSettings,
   setDishConfig,
@@ -17,6 +18,9 @@ export interface DishSettingsState {
   loading: boolean;
   error: Error | null;
   saving: boolean;
+  /** True when the dish config was loaded through the Starlink Cloud account
+   *  because the local dish IP was unreachable. */
+  viaAccount: boolean;
   /** Apply a partial change; resolves after the dish confirms + config reloads. */
   save: (changes: DishConfigJson) => Promise<void>;
   refresh: () => Promise<void>;
@@ -30,13 +34,29 @@ export const loadDishClient = () => (dishClientPromise ??= DishClient.load("dish
 export function useDishSettings(): DishSettingsState {
   const { config, error } = useSyncExternalStore(subscribeToDishSettings, readDishSettings);
   const [saving, setSaving] = useState(false);
+  const [viaAccount, setViaAccount] = useState(false);
 
   // Nothing to show and nothing gone wrong means the read is still out.
   const loading = config === null && error === null;
 
   const loadConfig = useCallback(async () => {
-    const dishClient = await loadDishClient();
-    setDishConfig(await dishClient.getConfig());
+    try {
+      const dishClient = await loadDishClient();
+      const lanConfig = await dishClient.getConfig(AbortSignal.timeout(4_000));
+      setDishConfig(lanConfig);
+      setViaAccount(false);
+      return;
+    } catch (lanError) {
+      // Away from the Starlink LAN: try reading the dish config through the
+      // connected Starlink Cloud account before surfacing an error.
+      const cloudConfig = await fetchCloudDishConfig(AbortSignal.timeout(12_000)).catch(() => null);
+      if (cloudConfig) {
+        setDishConfig(cloudConfig);
+        setViaAccount(true);
+        return;
+      }
+      throw lanError;
+    }
   }, []);
 
   useEffect(() => {
@@ -70,5 +90,5 @@ export function useDishSettings(): DishSettingsState {
     [loadConfig],
   );
 
-  return { config, loading, error, saving, save, refresh: loadConfig };
+  return { config, loading, error, saving, viaAccount, save, refresh: loadConfig };
 }

@@ -20,6 +20,7 @@ import {
 import type { DishClient, DishStatusJson, SnowMeltMode } from "@core/dishClient";
 import type { useDishSettings } from "../../hooks/useDishSettings";
 import { AccountRequiredError } from "../../lib/dishConfigUpdate";
+import { runCloudDishAction } from "../../lib/starlinkCloud";
 import { errorText } from "../../lib/errorText";
 import { AccountRequiredNotice } from "../shared/AccountRequiredNotice";
 import {
@@ -283,7 +284,11 @@ export function StarlinkSettingsTab({
             buttonLabel={t("settings.reset")}
             confirmLabel={t("settings.confirmResetMap")}
             onRun={async () => {
-              await (await loadDish()).clearObstructionMap();
+              if (settings.viaAccount) {
+                await runCloudDishAction("clearObstructionMap");
+              } else {
+                await (await loadDish()).clearObstructionMap();
+              }
               return t("settings.resetObstructionSent");
             }}
           />
@@ -294,7 +299,11 @@ export function StarlinkSettingsTab({
             slideLabel={t("settings.slideRebootDish")}
             confirmLabel={t("settings.rebootDish")}
             onRun={async () => {
-              await (await loadDish()).reboot();
+              if (settings.viaAccount) {
+                await runCloudDishAction("reboot");
+              } else {
+                await (await loadDish()).reboot();
+              }
               return t("settings.rebootDishSent");
             }}
           />
@@ -306,7 +315,11 @@ export function StarlinkSettingsTab({
             confirmLabel={t("settings.factoryResetDish")}
             warning={t("settings.factoryResetDishWarning")}
             onRun={async () => {
-              await (await loadDish()).dishFactoryReset();
+              if (settings.viaAccount) {
+                await runCloudDishAction("factoryReset");
+              } else {
+                await (await loadDish()).dishFactoryReset();
+              }
               return t("settings.factoryResetDishSent");
             }}
           />
@@ -321,7 +334,11 @@ export function StarlinkSettingsTab({
                 status?.stowRequested ? t("settings.confirmUnstow") : t("settings.confirmStow")
               }
               onRun={async () => {
-                await (await loadDish()).stow(Boolean(status?.stowRequested));
+                if (settings.viaAccount) {
+                  await runCloudDishAction(status?.stowRequested ? "unstow" : "stow");
+                } else {
+                  await (await loadDish()).stow(Boolean(status?.stowRequested));
+                }
                 return status?.stowRequested ? t("settings.unstowSent") : t("settings.stowSent");
               }}
             />

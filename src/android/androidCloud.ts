@@ -7,7 +7,14 @@
 
 import { createCloudHandler } from "../../cloud/starlinkCloudHandler";
 import { DishClient, type DishConfigJson } from "@core/dishClient";
-import { prepareDishConfigUpdate } from "@core/dishConfigUpdate";
+import {
+  encodeDishActionRequest,
+  prepareDishConfigUpdate,
+  readDishConfigViaGateway,
+  readDishObstructionMapViaGateway,
+  readDishStatusViaGateway,
+  type DishRemoteAction,
+} from "@core/dishConfigUpdate";
 import {
   buildRouterConfigRequest,
   readRouterConfigContext,
@@ -125,8 +132,16 @@ const cloudHandler = createCloudHandler({
     readRouterClients(await loadRouter(), targetId, callGateway),
   readRouterConfig: async (targetId: string, callGateway) =>
     readRouterWifiConfig(await loadRouter(), targetId, callGateway),
-  prepareDishConfigUpdate: async (changes: DishConfigJson) =>
-    prepareDishConfigUpdate(await loadDish(), changes),
+  prepareDishConfigUpdate: async (changes: DishConfigJson, targetId?: string) =>
+    prepareDishConfigUpdate(await loadDish(), changes, targetId),
+  readDishConfig: async (targetId: string, callGateway) =>
+    readDishConfigViaGateway(await loadDish(), targetId, callGateway),
+  readDishStatus: async (targetId: string, callGateway) =>
+    readDishStatusViaGateway(await loadDish(), targetId, callGateway),
+  readDishObstructionMap: async (targetId: string, callGateway) =>
+    readDishObstructionMapViaGateway(await loadDish(), targetId, callGateway),
+  prepareDishAction: async (action: DishRemoteAction, targetId: string) =>
+    encodeDishActionRequest(await loadDish(), targetId, action),
 });
 
 export function isAndroidCloudSignedIn(): boolean {
@@ -159,6 +174,12 @@ export async function androidCloudTransport(request: CloudRequest): Promise<Clou
 
   if (route === "/cloud/dish-config" && method === "POST") {
     return cloudHandler.updateDishConfig(request.body as DishConfigJson);
+  }
+
+  if (route === "/cloud/dish-action" && method === "POST") {
+    const action = (request.body as { action?: DishRemoteAction } | null)?.action;
+    if (!action) return { status: 400, body: { error: "bad_request" } };
+    return cloudHandler.runDishAction(action);
   }
 
   if (route === "/cloud/router-config" && method === "POST") {

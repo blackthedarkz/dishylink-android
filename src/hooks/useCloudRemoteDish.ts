@@ -1,0 +1,91 @@
+// Polls live dish status & obstruction map through the Starlink Cloud gateway
+// while the user is away from the local Starlink LAN with a connected account.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DishObstructionMapJson, DishStatusJson } from "@core/dishClient";
+import {
+  fetchCloudDishObstructionMap,
+  fetchCloudDishStatus,
+} from "../lib/starlinkCloud";
+
+const REMOTE_STATUS_POLL_MS = 15_000;
+
+export interface CloudRemoteDish {
+  status: DishStatusJson | null;
+  obstructionMap: DishObstructionMapJson | null;
+  lastUpdatedMs: number | null;
+  refreshing: boolean;
+  refresh: () => void;
+}
+
+export function useCloudRemoteDish(active: boolean): CloudRemoteDish {
+  const [status, setStatus] = useState<DishStatusJson | null>(null);
+  const [obstructionMap, setObstructionMap] = useState<DishObstructionMapJson | null>(null);
+  const [lastUpdatedMs, setLastUpdatedMs] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const inFlightRef = useRef(false);
+  const disposedRef = useRef(false);
+
+  const pollNow = useCallback(async (includeObstruction: boolean) => {
+    if (inFlightRef.current || document.visibilityState === "hidden") return;
+    inFlightRef.current = true;
+    setRefreshing(true);
+    try {
+      const [nextStatus, nextObstruction] = await Promise.all([
+        fetchCloudDishStatus(AbortSignal.timeout(12_000)).catch(() => null),
+        includeObstruction
+          ? fetchCloudDishObstructionMap(AbortSignal.timeout(12_000)).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      if (disposedRef.current) return;
+      if (nextStatus) {
+        setStatus(nextStatus);
+        setLastUpdatedMs(Date.now());
+      }
+      if (nextObstruction) {
+        setObstructionMap(nextObstruction);
+      }
+    } finally {
+      inFlightRef.current = false;
+      if (!disposedRef.current) setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    disposedRef.current = false;
+    if (!active) {
+      setStatus(null);
+      setObstructionMap(null);
+      setLastUpdatedMs(null);
+      setRefreshing(false);
+      return;
+    }
+
+    void pollNow(true);
+    const timerId = window.setInterval(() => {
+      void pollNow(false);
+    }, REMOTE_STATUS_POLL_MS);
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void pollNow(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("dishydroid:resume", onVisibility);
+
+    return () => {
+      disposedRef.current = true;
+      window.clearInterval(timerId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("dishydroid:resume", onVisibility);
+    };
+  }, [active, pollNow]);
+
+  const refresh = useCallback(() => {
+    if (!active) return;
+    void pollNow(true);
+  }, [active, pollNow]);
+
+  return { status, obstructionMap, lastUpdatedMs, refreshing, refresh };
+}

@@ -26,6 +26,7 @@ export interface RouterConfigRequestJson {
   targetId: string;
   wifiSetConfig?: { wifiConfig: Record<string, unknown> };
   factoryReset?: Record<string, never>;
+  reboot?: Record<string, never>;
 }
 
 /** The writes this builds. Each names one field, so two in flight cannot clobber
@@ -42,6 +43,9 @@ export type RouterConfigUpdate =
        *  over the gateway, whose reply its own effect destroys. Carried here so
        *  it inherits that handling rather than growing a parallel path. */
       kind: "factoryReset";
+    }
+  | {
+      kind: "reboot";
     }
   | {
       kind: "bypass";
@@ -183,8 +187,9 @@ export function buildRouterConfigRequest(
       wifiSetConfig: { wifiConfig: { bypassMode: update.enabled, applyBypassMode: true } },
     };
   }
-  // FactoryResetRequest carries no fields.
+  // FactoryResetRequest and RebootRequest carry no fields.
   if (update.kind === "factoryReset") return { targetId, factoryReset: {} };
+  if (update.kind === "reboot") return { targetId, reboot: {} };
   const nameservers = normalizeNameservers(update.nameservers);
   if (!nameservers) throw new Error("invalid DNS server address");
   return {

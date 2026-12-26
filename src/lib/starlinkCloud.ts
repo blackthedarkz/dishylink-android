@@ -10,7 +10,13 @@
 // the local dish.
 
 import type { TFunction } from "i18next";
-import type { WifiClientJson, WifiNetworkConfigJson } from "@core/dishClient";
+import type {
+  DishConfigJson,
+  DishObstructionMapJson,
+  DishStatusJson,
+  WifiClientJson,
+  WifiNetworkConfigJson,
+} from "@core/dishClient";
 import { cloudRequest, noteCloudSessionChanged } from "./cloudHost";
 
 // ---- response shapes (only the fields the UI reads) ----
@@ -292,6 +298,49 @@ export async function fetchCloudRouterConfig(
     signal,
   );
   return wifiConfig;
+}
+
+export async function fetchCloudDishConfig(
+  signal?: AbortSignal,
+): Promise<(DishConfigJson & Record<string, unknown>) | null> {
+  const { dishConfig } = await cloudGet<{
+    dishConfig: (DishConfigJson & Record<string, unknown>) | null;
+  }>("/cloud/dish-config", signal);
+  return dishConfig;
+}
+
+export async function fetchCloudDishStatus(
+  signal?: AbortSignal,
+): Promise<DishStatusJson | null> {
+  const { dishStatus } = await cloudGet<{ dishStatus: DishStatusJson | null }>(
+    "/cloud/dish-status",
+    signal,
+  );
+  return dishStatus;
+}
+
+export async function fetchCloudDishObstructionMap(
+  signal?: AbortSignal,
+): Promise<DishObstructionMapJson | null> {
+  const { obstructionMap } = await cloudGet<{
+    obstructionMap: DishObstructionMapJson | null;
+  }>("/cloud/dish-obstruction", signal);
+  return obstructionMap;
+}
+
+export async function runCloudDishAction(
+  action: "reboot" | "stow" | "unstow" | "clearObstructionMap" | "factoryReset",
+): Promise<void> {
+  const { status, body } = await cloudRequest({
+    path: "/cloud/dish-action",
+    method: "POST",
+    body: { action },
+  });
+  if (status === 428) throw new CloudNotConnectedError();
+  if (status < 200 || status >= 300) {
+    const message = (body as { message?: string } | null)?.message ?? `HTTP ${status}`;
+    throw new Error(message);
+  }
 }
 
 /** Persist a pasted session via the host binding. The host validates it against

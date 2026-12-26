@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3 (Atualização Web OTA — sem precisar reinstalar o APK)
+
+- **Painel Remoto (via Conta Starlink) fora da rede:** ao abrir o app nos dados móveis (4G/5G) ou fora da rede local com a conta Starlink conectada, o painel principal agora exibe status remoto da antena (online/offline, tempo ligada, velocidade/latência ao vivo pela nuvem, obstrução, dispositivos conectados, plano e equipamentos) em vez da tela vazia de busca local.
+- **Dispositivos da Rede carregados automaticamente pela nuvem:** ao abrir a aba **Rede** fora de casa com a conta conectada, a lista de dispositivos conectados do roteador carrega automaticamente pela conta Starlink (sem precisar clicar em botão extra).
+- **Configurações e manutenção da Antena via nuvem:** leitura e edição remota de Derretimento de neve, Programação de repouso, Janela de atualizações, Adiar atualizações, além de **Reiniciar Starlink**, **Guardar/Desdobrar antena** e **Redefinir mapa de obstruções** fora da rede local.
+- **Reiniciar Roteador via nuvem:** habilitado o reinício remoto do roteador Starlink pela conta quando fora da rede local.
+- **Uso de Dados inteligente:** ao abrir **Uso de dados** fora da rede local, abre automaticamente na aba **Faturamento Starlink** (consumo mensal e diário da conta).
+- **Indicador de status na barra superior:** exibe `Remoto (Nuvem)` em azul quando conectado remotamente pela conta Starlink.
+
 ## v0.2
 
 - **Reconexão instantânea ao voltar do segundo plano:** pausado o polling da antena enquanto o app está minimizado (evitando falsos timeouts/desconexões) e adicionado hook nativo `onResume()` em `MainActivity.kt` + `LocalProxyServer.onAppResumed()` para zerar backoff, limpar sockets ociosos e reconectar em milissegundos.

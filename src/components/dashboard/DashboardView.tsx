@@ -13,9 +13,13 @@ import { TelemetryChart } from "../shared/TelemetryChart";
 import { ObstructionCard } from "../obstruction/ObstructionCard";
 import { OutageLog } from "../alerts/OutageLog";
 import { SearchingHero } from "./SearchingHero";
+import { CloudRemoteDashboard } from "./CloudRemoteDashboard";
 import { DishTerminalCard } from "./DishTerminalCard";
 import { SegmentedControl } from "../ui/segmented-control";
 import { SectionCard } from "../ui/section-card";
+import type { CloudAccount } from "../../lib/starlinkCloud";
+import type { ToolbarItemId } from "../toolbar/AppToolbar";
+import type { SettingsTab } from "../../hooks/usePanelRouting";
 import {
   throughputSeries,
   latencySeries,
@@ -67,6 +71,14 @@ interface DashboardViewProps {
   onExpandTerminal: () => void;
   /** Opens the network panel on one device, from an event that names it. */
   onOpenDevice: (entryKey: string) => void;
+  /** Connected Starlink Cloud account, used for remote dashboard away from LAN. */
+  cloudAccount?: CloudAccount | null;
+  remoteDishStatus?: DishStatusJson | null;
+  remoteLastUpdatedMs?: number | null;
+  remoteRefreshing?: boolean;
+  onRefreshRemote?: () => void;
+  onOpenPanel?: (panel: ToolbarItemId) => void;
+  onOpenSettings?: (tab: SettingsTab) => void;
 }
 
 export function DashboardView({
@@ -92,6 +104,13 @@ export function DashboardView({
   onOpenSatelliteView,
   onExpandTerminal,
   onOpenDevice,
+  cloudAccount = null,
+  remoteDishStatus = null,
+  remoteLastUpdatedMs = null,
+  remoteRefreshing = false,
+  onRefreshRemote,
+  onOpenPanel,
+  onOpenSettings,
 }: DashboardViewProps) {
   const { t } = useTranslation();
   const [openDetailId, setOpenDetailId] = useState<string | null>(null);
@@ -140,6 +159,23 @@ export function DashboardView({
   );
 
   if (connectionState === "unreachable" && status === null && samples.length === 0) {
+    if (cloudAccount && onOpenPanel && onOpenSettings) {
+      return (
+        <>
+          {detailModal}
+          <CloudRemoteDashboard
+            account={cloudAccount}
+            remoteStatus={remoteDishStatus}
+            lastUpdatedMs={remoteLastUpdatedMs}
+            refreshing={remoteRefreshing}
+            onRefresh={() => onRefreshRemote?.()}
+            onOpenPanel={onOpenPanel}
+            onOpenSettings={onOpenSettings}
+            onOpenSatelliteView={onOpenSatelliteView}
+          />
+        </>
+      );
+    }
     return (
       <>
         {detailModal}

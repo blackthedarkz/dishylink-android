@@ -5,7 +5,9 @@ import { useLanPresence } from "./hooks/useLanPresence";
 import { AnimatePresence, motion } from "motion/react";
 import { useSatellites } from "./hooks/useSatellites";
 import { useObserverLocation } from "./hooks/useObserverLocation";
-import { usePanelRouting } from "./hooks/usePanelRouting";
+import { usePanelRouting, requestPanel } from "./hooks/usePanelRouting";
+import { useCloudAccount } from "./hooks/useCloudAccount";
+import { useCloudRemoteDish } from "./hooks/useCloudRemoteDish";
 import { useOutageNotifications } from "./hooks/useOutageNotifications";
 import { useThermalEvents } from "./hooks/useThermalEvents";
 import { useDeviceAlerts } from "./hooks/useDeviceAlerts";
@@ -67,15 +69,22 @@ export default function App() {
     readNotificationsBlockedReason,
   );
   const telemetry = useDishTelemetry();
+  const awayFromLan = telemetry.connectionState === "unreachable";
+  const cloudAccount = useCloudAccount(awayFromLan);
+  const cloudReady = cloudAccount.status === "ready" && cloudAccount.data !== null;
+  const remoteDish = useCloudRemoteDish(awayFromLan && cloudReady);
+  const effectiveStatus = telemetry.status ?? remoteDish.status;
+  const effectiveObstructionMap = telemetry.obstructionMap ?? remoteDish.obstructionMap;
+
   const { observerLocation, onLocationSaved, onClearLocation } = useObserverLocation(
     telemetry.dishLocation?.lla,
   );
   const lanOnline = useLanPresence(telemetry.status, telemetry.connectionState);
   const satellites = useSatellites(
     observerLocation,
-    telemetry.obstructionMap,
-    dishModelFor(telemetry.status),
-    telemetry.status?.boresightAzimuthDeg ?? 0,
+    effectiveObstructionMap,
+    dishModelFor(effectiveStatus),
+    effectiveStatus?.boresightAzimuthDeg ?? 0,
   );
   useOutageNotifications(telemetry);
   const deviceAlerts = useDeviceAlerts(telemetry.status, telemetry.connectionState);
@@ -123,6 +132,11 @@ export default function App() {
     () => windowTail(samples, windowMinutes, powerWindowEndMs),
     [samples, windowMinutes, powerWindowEndMs],
   );
+  const handleRefreshRemote = useCallback(() => {
+    cloudAccount.reload();
+    remoteDish.refresh();
+  }, [cloudAccount, remoteDish]);
+
   return (
     <TooltipProvider delayDuration={200}>
       <AnimatePresence initial={false} mode='wait'>
@@ -136,7 +150,8 @@ export default function App() {
           >
             <TopBar
               connectionState={telemetry.connectionState}
-              status={status}
+              cloudRemoteOnline={cloudReady}
+              status={effectiveStatus}
               theme={theme}
               onCycleTheme={cycleTheme}
               deviceAlerts={deviceAlerts}
@@ -150,7 +165,7 @@ export default function App() {
               status={status}
               connectionState={telemetry.connectionState}
               stale={telemetry.stale}
-              obstructionMap={telemetry.obstructionMap}
+              obstructionMap={effectiveObstructionMap}
               liveDownlink={liveDownlink}
               liveUplink={liveUplink}
               sparklines={sparklines}
@@ -169,25 +184,32 @@ export default function App() {
               onOpenSatelliteView={openSkyView}
               onExpandTerminal={() => setOpenPanel("terminal")}
               onOpenDevice={openNetworkDevice}
+              cloudAccount={cloudReady ? cloudAccount.data : null}
+              remoteDishStatus={remoteDish.status}
+              remoteLastUpdatedMs={remoteDish.lastUpdatedMs}
+              remoteRefreshing={remoteDish.refreshing}
+              onRefreshRemote={handleRefreshRemote}
+              onOpenPanel={openNav}
+              onOpenSettings={(tab) => requestPanel("settings", tab)}
             />
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Terminal modal */}
-      {openPanel === "terminal" && status && (
+      {openPanel === "terminal" && effectiveStatus && (
         <DetailsModal
           title={t("navigation.dishTerminal")}
           onClose={() => setOpenPanel(null)}
           size='xxl'
         >
-          <DishTerminalCard status={status} stale={telemetry.stale} expanded />
+          <DishTerminalCard status={effectiveStatus} stale={telemetry.stale && !remoteDish.status} expanded />
         </DetailsModal>
       )}
       {/* Speed test modal */}
       {openPanel === "speedtest" && (
         <DetailsModal title={t("navigation.speedTest")} onClose={() => setOpenPanel(null)}>
-          <SpeedTestPanel samples={samples} status={status} />
+          <SpeedTestPanel samples={samples} status={effectiveStatus} />
         </DetailsModal>
       )}
       {/* Alignment modal */}
@@ -198,9 +220,9 @@ export default function App() {
           size='wide'
         >
           <AlignmentPanel
-            status={status}
-            stale={telemetry.stale}
-            lastStatusAtMs={telemetry.lastStatusAtMs}
+            status={effectiveStatus}
+            stale={telemetry.stale && !remoteDish.status}
+            lastStatusAtMs={telemetry.lastStatusAtMs ?? remoteDish.lastUpdatedMs}
             onOpenSkyView={openSkyView}
           />
         </DetailsModal>
@@ -212,7 +234,7 @@ export default function App() {
           onClose={() => setOpenPanel(null)}
           size='wide'
         >
-          <DataUsagePanel />
+          <DataUsagePanel defaultCloud={awayFromLan} />
         </DetailsModal>
       )}
       {/* Account modal */}
@@ -247,9 +269,9 @@ export default function App() {
       {openPanel === "settings" && (
         <SettingsModal
           onClose={() => setOpenPanel(null)}
-          status={status}
+          status={effectiveStatus}
           hardwareVersion={
-            telemetry.deviceInfo?.hardwareVersion ?? status?.deviceInfo?.hardwareVersion
+            telemetry.deviceInfo?.hardwareVersion ?? effectiveStatus?.deviceInfo?.hardwareVersion
           }
           wifiConfig={routerNetwork.wifiConfig}
           clients={routerNetwork.clients}
@@ -271,10 +293,10 @@ export default function App() {
             transition={{ duration: 0.22, ease: "easeOut" }}
           >
             <SatelliteView
-              obstructionMap={telemetry.obstructionMap}
-              obstructionStats={status?.obstructionStats}
-              status={status}
-              stale={telemetry.stale}
+              obstructionMap={effectiveObstructionMap}
+              obstructionStats={effectiveStatus?.obstructionStats}
+              status={effectiveStatus}
+              stale={telemetry.stale && !remoteDish.status}
               satellites={satellites}
               observerLocation={observerLocation}
               onLocationSaved={onLocationSaved}
