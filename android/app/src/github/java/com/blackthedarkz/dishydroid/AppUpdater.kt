@@ -52,7 +52,7 @@ class AppUpdater(
         private const val KEY_WEB_TAG = "ota_web_tag"
         private const val KEY_REPO = "update_repo"
         private const val DEFAULT_REPO = "blackthedarkz/dishylink-android"
-        const val CURRENT_VERSION = "0.7"
+        const val CURRENT_VERSION = "0.8"
     }
 
     private val prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

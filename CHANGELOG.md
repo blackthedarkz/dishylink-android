@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8 (Suporte ao F-Droid + APK Assinado)
+
+- **Suporte oficial a builds F-Droid (`fdroid` flavor):** separado o projeto Android nos flavors `github` (com auto-updater + Web OTA) e `fdroid` (sem auto-updater e sem permissão `REQUEST_INSTALL_PACKAGES`).
+- **Metadados Fastlane (`en-US` e `pt-BR`)** com ícone oficial e 5 capturas de tela, além da receita pronta em `docs/fdroid/com.blackthedarkz.dishydroid.yml` para submissão no F-Droid e IzzyOnDroid.
+
 ## v0.7 (Novo APK Assinado)
 
 - **Novo ícone oficial do DishyDroid:** aplicada a nova arte espacial com antena retangular, anéis orbitais e satélites em órbita como ícone adaptativo Android (compatível com launchers redondos, squircle, quadrados e ícones temáticos), barra superior do app, favicon e README do GitHub.
