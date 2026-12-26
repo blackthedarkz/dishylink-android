@@ -12,21 +12,25 @@ Aplicativo Android open-source para monitorar e controlar sua antena e roteador 
 
 <table>
   <tr>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/remote-dashboard.png" alt="Painel Remoto DishyDroid" width="210" /><br />
+    <td align="center" width="20%">
+      <img src="docs/screenshots/local-dashboard.png" alt="Painel Local Wi-Fi DishyDroid" width="180" /><br />
+      <sub><b>Painel Local (Wi-Fi)</b></sub>
+    </td>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/remote-dashboard.png" alt="Painel Remoto DishyDroid" width="180" /><br />
       <sub><b>Painel Remoto (Nuvem)</b></sub>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/dish-selector.png" alt="Seletor Multi-Antena" width="210" /><br />
+    <td align="center" width="20%">
+      <img src="docs/screenshots/dish-selector.png" alt="Seletor Multi-Antena" width="180" /><br />
       <sub><b>Seletor Multi-Antena</b></sub>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/network-devices.png" alt="Dispositivos Conectados" width="210" /><br />
+    <td align="center" width="20%">
+      <img src="docs/screenshots/network-devices.png" alt="Dispositivos Conectados" width="180" /><br />
       <sub><b>Rede e Dispositivos</b></sub>
     </td>
-    <td align="center" width="25%">
-      <img src="docs/screenshots/settings-dish.png" alt="Configurações da Antena" width="210" /><br />
-      <sub><b>Configurações da Antena</b></sub>
+    <td align="center" width="20%">
+      <img src="docs/screenshots/settings-dish.png" alt="Configurações da Antena" width="180" /><br />
+      <sub><b>Configurações</b></sub>
     </td>
   </tr>
 </table>
