@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4 (Atualização Web OTA — sem precisar reinstalar o APK)
+
+- **Novo visual espacial do Painel Remoto:**
+  - Card principal redesenhado com brilho orbital sutil, ícone da antena com indicador online pulsante, botão circular de atualização e barra de telemetria ao vivo em 3 colunas (**Down / Up / Ping**).
+  - Cards de métricas 2×2 com ícones temáticos coloridos, barra de progresso degradê na **Qualidade do sinal**, percentual de céu livre na **Obstrução** e destaque interativo em **Dispositivos**.
+  - Seção **Controles Remotos** reorganizada em grid compacto de 2 colunas no celular com ícones coloridos por categoria.
+  - Nova pílula translúcida **`Remoto`** na barra superior.
+
 ## v0.3 (Atualização Web OTA — sem precisar reinstalar o APK)
 
 - **Painel Remoto (via Conta Starlink) fora da rede:** ao abrir o app nos dados móveis (4G/5G) ou fora da rede local com a conta Starlink conectada, o painel principal agora exibe status remoto da antena (online/offline, tempo ligada, velocidade/latência ao vivo pela nuvem, obstrução, dispositivos conectados, plano e equipamentos) em vez da tela vazia de busca local.

@@ -82,16 +82,17 @@ export function TopBar({
       </div>
       <div className='flex flex-none flex-wrap items-center justify-end gap-2 sm:gap-3'>
         <div className='flex items-center gap-2.5'>
-          <span className={statusItem}>
-            <span
-              className={`${statusDot} ${
-                showingRemote
-                  ? "bg-sky-400 animate-[status-pulse_2.2s_steps(6)_infinite]"
-                  : CONNECTION_DOT[connectionState]
-              } `}
-            />
-            {showingRemote ? "Remoto (Nuvem)" : t(CONNECTION_LABEL[connectionState])}
-          </span>
+          {showingRemote ? (
+            <span className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-400/25 bg-sky-500/12 px-2.5 py-1 text-[11.5px] font-semibold text-sky-300'>
+              <span className={`${statusDot} bg-sky-400 animate-[status-pulse_2.2s_steps(6)_infinite]`} />
+              Remoto
+            </span>
+          ) : (
+            <span className={statusItem}>
+              <span className={`${statusDot} ${CONNECTION_DOT[connectionState]} `} />
+              {t(CONNECTION_LABEL[connectionState])}
+            </span>
+          )}
           {status?.deviceInfo?.countryCode && (
             <span className={`${statusItem} ${statusDivider} max-[640px]:hidden`}>
               {status.deviceInfo.countryCode}

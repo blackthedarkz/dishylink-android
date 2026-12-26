@@ -1,11 +1,10 @@
 // Remote dashboard shown when the user is away from the local Starlink LAN
 // (e.g. on 4G/5G mobile data) while signed into their Starlink account.
-// Surfaces cloud telemetry, live remote dish status (when the gateway answers),
-// and one-tap access to every feature available remotely via the account.
+// Polished space-minimalist layout with live cloud telemetry, visual signal
+// indicators, compact 2-column mobile quick actions, and hardware/plan cards.
 
 import { useTranslation } from "react-i18next";
 import {
-  CloudIcon,
   RefreshCwIcon,
   WifiIcon,
   BarChart3Icon,
@@ -15,6 +14,14 @@ import {
   GlobeIcon,
   ArrowDownIcon,
   ArrowUpIcon,
+  ClockIcon,
+  ActivityIcon,
+  RadarIcon,
+  ChevronRightIcon,
+  SatelliteDishIcon,
+  MapPinIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
 } from "lucide-react";
 import type { DishStatusJson } from "@core/dishClient";
 import { readRouterLatencyMs } from "@core/telemetry";
@@ -30,7 +37,6 @@ import {
 } from "../../lib/starlinkCloud";
 import { formatRelativeTime, formatThroughput } from "../../lib/format";
 import { Badge } from "../ui/badge";
-import { SectionCard } from "../ui/section-card";
 import type { ToolbarItemId } from "../toolbar/AppToolbar";
 import type { SettingsTab } from "../../hooks/usePanelRouting";
 
@@ -75,7 +81,8 @@ export function CloudRemoteDashboard({
   const line = account.serviceLine?.content;
   const sub = line?.subscription;
   const address = line?.serviceAddress;
-  const terminal = line?.userTerminals?.find((u) => u.active !== false) ?? line?.userTerminals?.[0];
+  const terminal =
+    line?.userTerminals?.find((u) => u.active !== false) ?? line?.userTerminals?.[0];
   const { dishTel, routerTel } = findPrimaryDevices(account);
 
   const dishState = terminal
@@ -123,238 +130,373 @@ export function CloudRemoteDashboard({
     title: string;
     subtitle: string;
     Icon: typeof WifiIcon;
+    accentBg: string;
+    accentText: string;
     onClick: () => void;
   }[] = [
     {
       id: "network",
       title: t("navigation.network"),
       subtitle:
-        routerTel?.clients != null
-          ? `${routerTel.clients} dispositivos · pausar/renomear`
-          : "Ver dispositivos, pausar e renomear",
+        routerTel?.clients != null ? `${routerTel.clients} conectados` : "Pausar e renomear",
       Icon: WifiIcon,
+      accentBg: "bg-sky-500/14 border-sky-500/20",
+      accentText: "text-sky-400",
       onClick: () => onOpenPanel("network"),
     },
     {
       id: "datausage",
       title: t("navigation.dataUsage"),
-      subtitle: "Consumo mensal e diário Starlink",
+      subtitle: "Faturamento Starlink",
       Icon: BarChart3Icon,
+      accentBg: "bg-emerald-500/14 border-emerald-500/20",
+      accentText: "text-emerald-400",
       onClick: () => onOpenPanel("datausage"),
     },
     {
       id: "dish-settings",
-      title: "Config. da Antena",
-      subtitle: "Neve, suspensão, reiniciar e guardar",
+      title: "Antena",
+      subtitle: "Neve, repouso e reiniciar",
       Icon: SettingsIcon,
+      accentBg: "bg-indigo-500/14 border-indigo-500/20",
+      accentText: "text-indigo-400",
       onClick: () => onOpenSettings("starlink"),
     },
     {
       id: "router-settings",
-      title: "Config. do Roteador",
-      subtitle: "Wi-Fi, DNS, bypass e reiniciar",
+      title: "Roteador",
+      subtitle: "Wi-Fi, DNS e bypass",
       Icon: RouterIcon,
+      accentBg: "bg-violet-500/14 border-violet-500/20",
+      accentText: "text-violet-400",
       onClick: () => onOpenSettings("router"),
     },
     {
       id: "account",
       title: t("navigation.account"),
-      subtitle: sub?.productDescription ?? "Plano, endereço e equipamentos",
+      subtitle: sub?.productDescription ?? "Plano e endereço",
       Icon: UserIcon,
+      accentBg: "bg-amber-500/14 border-amber-500/20",
+      accentText: "text-amber-400",
       onClick: () => onOpenPanel("account"),
     },
     {
       id: "satellite",
       title: t("navigation.satelliteView"),
-      subtitle: "Mapa 3D de satélites ao vivo",
+      subtitle: "Satélites 3D ao vivo",
       Icon: GlobeIcon,
+      accentBg: "bg-cyan-500/14 border-cyan-500/20",
+      accentText: "text-cyan-400",
       onClick: onOpenSatelliteView,
     },
   ];
 
+  const clearSkyPct = obstructionPct != null ? Math.max(0, Math.min(100, 100 - obstructionPct)) : null;
+
   return (
-    <main className='mx-auto flex max-w-[1400px] flex-col gap-3.5 px-3.5 sm:px-6 pt-3.5 pb-24 sm:pb-20 animate-[rise_400ms_ease_both]'>
-      {/* Remote mode header banner */}
-      <section className='rounded-2xl border border-border bg-card p-4 sm:p-5'>
-        <div className='flex flex-wrap items-start justify-between gap-3'>
-          <div className='flex items-start gap-3 min-w-0'>
-            <div className='flex size-10 flex-none items-center justify-center rounded-xl bg-sky-500/15 text-sky-400'>
-              <CloudIcon className='size-5' />
+    <main className='mx-auto flex max-w-[1400px] flex-col gap-3.5 px-3.5 sm:px-6 pt-2.5 pb-28 sm:pb-24 animate-[rise_400ms_ease_both]'>
+      {/* Space-styled Remote Hero Card */}
+      <section className='relative overflow-hidden rounded-[22px] border border-sky-500/20 bg-gradient-to-br from-sky-500/[0.09] via-card to-card p-4 sm:p-5 shadow-[0_8px_32px_-12px_rgba(14,165,233,0.18)]'>
+        {/* Decorative orbital glow */}
+        <div
+          aria-hidden
+          className='pointer-events-none absolute -top-14 -right-14 size-44 rounded-full bg-sky-400/15 blur-3xl'
+        />
+        <div
+          aria-hidden
+          className='pointer-events-none absolute -bottom-16 -left-10 size-36 rounded-full bg-indigo-500/10 blur-3xl'
+        />
+
+        <div className='relative flex items-start justify-between gap-3'>
+          <div className='flex items-center gap-3 min-w-0'>
+            {/* Orbital dish emblem */}
+            <div className='relative flex size-11 flex-none items-center justify-center rounded-2xl border border-sky-400/25 bg-sky-500/12 text-sky-300 shadow-inner'>
+              <SatelliteDishIcon className='size-5' />
+              <span
+                className={`absolute -top-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-card ${
+                  isDishOnline
+                    ? "bg-emerald-400 animate-[status-pulse_2.2s_steps(6)_infinite]"
+                    : "bg-rose-500"
+                }`}
+              />
             </div>
+
             <div className='min-w-0'>
               <div className='flex flex-wrap items-center gap-2'>
-                <h1 className='text-[16px] sm:text-[18px] font-semibold tracking-tight text-foreground truncate'>
+                <h1 className='text-[16px] sm:text-[18px] font-bold tracking-tight text-foreground truncate'>
                   {dishName}
                 </h1>
-                <Badge variant='status' tone={isDishOnline ? "good" : "critical"}>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] ${
+                    isDishOnline
+                      ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+                      : "bg-rose-500/15 text-rose-400 border border-rose-500/25"
+                  }`}
+                >
                   {isDishOnline ? t("status.online") : "Offline"}
-                </Badge>
-                <Badge tone='neutral'>Modo Remoto</Badge>
+                </span>
               </div>
-              <p className='mt-1 text-[12.5px] text-muted-foreground leading-snug'>
-                Fora da rede local Starlink · Monitorando e controlando pela sua conta Starlink.
-                {updatedAt ? ` Atualizado ${formatRelativeTime(updatedAt, t)}.` : ""}
+              <p className='mt-0.5 text-[12px] text-muted-foreground leading-snug'>
+                Via conta Starlink
+                {updatedAt ? ` · ${formatRelativeTime(updatedAt, t)}` : ""}
               </p>
             </div>
           </div>
+
           <button
             type='button'
             onClick={onRefresh}
             disabled={refreshing}
-            className='inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-60 cursor-pointer'
+            aria-label='Atualizar dados remotos'
+            className='inline-flex size-9 flex-none items-center justify-center rounded-full border border-border/80 bg-background/60 text-foreground/90 backdrop-blur-sm transition-all hover:border-sky-400/40 hover:bg-sky-500/10 hover:text-sky-300 active:scale-95 disabled:opacity-50 cursor-pointer'
           >
-            <RefreshCwIcon className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? "Atualizando…" : "Atualizar"}
+            <RefreshCwIcon className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
           </button>
         </div>
 
-        {/* Live throughput strip when the cloud gateway returns live DishStatus */}
-        {down && up && (
-          <div className='mt-3.5 flex flex-wrap items-center gap-4 border-t border-border/70 pt-3 text-[12.5px]'>
-            <span className='inline-flex items-center gap-1.5 font-medium text-foreground'>
-              <ArrowDownIcon className='size-3.5 text-sky-400' />
-              <span className='tabular-nums font-mono'>{down.value}</span>
-              <span className='text-muted-foreground'>{down.unit}</span>
-            </span>
-            <span className='inline-flex items-center gap-1.5 font-medium text-foreground'>
-              <ArrowUpIcon className='size-3.5 text-amber-400' />
-              <span className='tabular-nums font-mono'>{up.value}</span>
-              <span className='text-muted-foreground'>{up.unit}</span>
-            </span>
-            {liveLatencyMs != null && (
-              <span className='text-muted-foreground'>
-                Latência:{" "}
-                <strong className='font-mono tabular-nums text-foreground'>
-                  {liveLatencyMs.toFixed(0)} ms
-                </strong>
+        {/* Live telemetry strip (3 clean columns) */}
+        {(down || up || liveLatencyMs != null) && (
+          <div className='relative mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-white/[0.06] bg-background/45 p-2.5 sm:p-3 backdrop-blur-sm'>
+            <div className='flex flex-col gap-0.5'>
+              <span className='inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+                <ArrowDownIcon className='size-3 text-sky-400' />
+                Down
               </span>
-            )}
+              <div className='flex items-baseline gap-1'>
+                <span className='font-mono text-[16px] sm:text-[18px] font-bold tabular-nums text-foreground'>
+                  {down ? down.value : "—"}
+                </span>
+                <span className='text-[11px] text-muted-foreground'>{down?.unit ?? ""}</span>
+              </div>
+            </div>
+
+            <div className='flex flex-col gap-0.5 border-l border-border/50 pl-2.5'>
+              <span className='inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+                <ArrowUpIcon className='size-3 text-amber-400' />
+                Up
+              </span>
+              <div className='flex items-baseline gap-1'>
+                <span className='font-mono text-[16px] sm:text-[18px] font-bold tabular-nums text-foreground'>
+                  {up ? up.value : "—"}
+                </span>
+                <span className='text-[11px] text-muted-foreground'>{up?.unit ?? ""}</span>
+              </div>
+            </div>
+
+            <div className='flex flex-col gap-0.5 border-l border-border/50 pl-2.5'>
+              <span className='inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+                <ActivityIcon className='size-3 text-emerald-400' />
+                Ping
+              </span>
+              <div className='flex items-baseline gap-1'>
+                <span className='font-mono text-[16px] sm:text-[18px] font-bold tabular-nums text-foreground'>
+                  {liveLatencyMs != null ? liveLatencyMs.toFixed(0) : "—"}
+                </span>
+                <span className='text-[11px] text-muted-foreground'>ms</span>
+              </div>
+            </div>
           </div>
         )}
       </section>
 
-      {/* Cloud telemetry metric tiles */}
-      <section className='grid grid-cols-4 gap-3 max-[900px]:grid-cols-2 max-[560px]:gap-2.5'>
-        <div className='flex flex-col gap-1 rounded-2xl border border-border bg-card p-3.5 sm:p-4'>
-          <span className='text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground'>
-            Tempo ligada
-          </span>
-          <span className='text-[20px] sm:text-[22px] font-semibold tabular-nums text-foreground'>
-            {formatUptime(uptimeSeconds, t)}
-          </span>
-          <span className='text-[11.5px] text-muted-foreground'>
-            {remoteStatus ? "Leitura ao vivo (nuvem)" : "Telemetria da conta"}
-          </span>
+      {/* Polished 2x2 Cloud Metric Cards */}
+      <section className='grid grid-cols-4 gap-2.5 sm:gap-3 max-[900px]:grid-cols-2'>
+        {/* Uptime */}
+        <div className='flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-3.5'>
+          <div className='flex items-center justify-between gap-2'>
+            <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+              Tempo ligada
+            </span>
+            <span className='flex size-6 items-center justify-center rounded-lg bg-indigo-500/12 text-indigo-400'>
+              <ClockIcon className='size-3.5' />
+            </span>
+          </div>
+          <div>
+            <div className='text-[20px] sm:text-[22px] font-bold tracking-tight tabular-nums text-foreground leading-tight'>
+              {formatUptime(uptimeSeconds, t)}
+            </div>
+            <div className='mt-1 text-[11px] text-muted-foreground'>
+              {remoteStatus ? "Leitura ao vivo" : "Telemetria nuvem"}
+            </div>
+          </div>
         </div>
 
-        <div className='flex flex-col gap-1 rounded-2xl border border-border bg-card p-3.5 sm:p-4'>
-          <span className='text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground'>
-            {liveLatencyMs != null ? t("metrics.latency") : "Qualidade do sinal"}
-          </span>
-          <span className='text-[20px] sm:text-[22px] font-semibold tabular-nums text-foreground'>
-            {liveLatencyMs != null
-              ? `${liveLatencyMs.toFixed(0)} ms`
-              : signalQualityPct != null
+        {/* Signal Quality / Latency */}
+        <div className='flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-3.5'>
+          <div className='flex items-center justify-between gap-2'>
+            <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+              {signalQualityPct != null ? "Qualidade" : t("metrics.latency")}
+            </span>
+            <span className='flex size-6 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-400'>
+              <SparklesIcon className='size-3.5' />
+            </span>
+          </div>
+          <div>
+            <div className='text-[20px] sm:text-[22px] font-bold tracking-tight tabular-nums text-foreground leading-tight'>
+              {signalQualityPct != null
                 ? `${signalQualityPct.toFixed(0)}%`
-                : "—"}
-          </span>
-          <span className='text-[11.5px] text-muted-foreground'>
-            {liveLatencyMs != null ? "Ping PoP remoto" : "Último relato Starlink"}
-          </span>
+                : liveLatencyMs != null
+                  ? `${liveLatencyMs.toFixed(0)} ms`
+                  : "—"}
+            </div>
+            {signalQualityPct != null ? (
+              <div className='mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary'>
+                <div
+                  className='h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500'
+                  style={{ width: `${Math.max(4, Math.min(100, signalQualityPct))}%` }}
+                />
+              </div>
+            ) : (
+              <div className='mt-1 text-[11px] text-muted-foreground'>Sinal Starlink</div>
+            )}
+          </div>
         </div>
 
-        <div className='flex flex-col gap-1 rounded-2xl border border-border bg-card p-3.5 sm:p-4'>
-          <span className='text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground'>
-            {t("metrics.skyObstructed")}
-          </span>
-          <span className='text-[20px] sm:text-[22px] font-semibold tabular-nums text-foreground'>
-            {obstructionPct != null ? `${obstructionPct.toFixed(2)}%` : "—"}
-          </span>
-          <span className='text-[11.5px] text-muted-foreground'>Obstrução reportada</span>
+        {/* Sky Obstruction */}
+        <div className='flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-3.5'>
+          <div className='flex items-center justify-between gap-2'>
+            <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+              Obstrução
+            </span>
+            <span className='flex size-6 items-center justify-center rounded-lg bg-amber-500/12 text-amber-400'>
+              <RadarIcon className='size-3.5' />
+            </span>
+          </div>
+          <div>
+            <div className='text-[20px] sm:text-[22px] font-bold tracking-tight tabular-nums text-foreground leading-tight'>
+              {obstructionPct != null ? `${obstructionPct.toFixed(2)}%` : "—"}
+            </div>
+            {clearSkyPct != null ? (
+              <div className='mt-1 text-[11px] text-muted-foreground'>
+                {clearSkyPct.toFixed(1)}% céu livre
+              </div>
+            ) : (
+              <div className='mt-1 text-[11px] text-muted-foreground'>Mapa do céu</div>
+            )}
+          </div>
         </div>
 
+        {/* Connected Devices (Interactive) */}
         <button
           type='button'
           onClick={() => onOpenPanel("network")}
-          className='flex flex-col gap-1 rounded-2xl border border-border bg-card p-3.5 sm:p-4 text-left transition-colors hover:border-sky-500/40 hover:bg-card/80 cursor-pointer'
+          className='group flex flex-col justify-between gap-2 rounded-2xl border border-sky-500/25 bg-gradient-to-br from-sky-500/[0.07] to-card p-3.5 text-left transition-all hover:border-sky-400/50 active:scale-[0.98] cursor-pointer'
         >
-          <span className='text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground'>
-            Dispositivos
-          </span>
-          <span className='text-[20px] sm:text-[22px] font-semibold tabular-nums text-foreground'>
-            {routerTel?.clients != null ? routerTel.clients : "—"}
-          </span>
-          <span className='text-[11.5px] text-sky-400'>Toque para gerenciar →</span>
+          <div className='flex items-center justify-between gap-2 w-full'>
+            <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
+              Dispositivos
+            </span>
+            <span className='flex size-6 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400'>
+              <WifiIcon className='size-3.5' />
+            </span>
+          </div>
+          <div className='w-full'>
+            <div className='text-[20px] sm:text-[22px] font-bold tracking-tight tabular-nums text-foreground leading-tight'>
+              {routerTel?.clients != null ? routerTel.clients : "—"}
+            </div>
+            <div className='mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-sky-400 group-hover:translate-x-0.5 transition-transform'>
+              Gerenciar rede
+              <ChevronRightIcon className='size-3' />
+            </div>
+          </div>
         </button>
       </section>
 
-      {/* Quick remote actions */}
-      <SectionCard title='Acessível pela conta Starlink'>
-        <div className='grid grid-cols-3 gap-2.5 max-[820px]:grid-cols-2 max-[420px]:grid-cols-1'>
-          {quickActions.map(({ id, title, subtitle, Icon, onClick }) => (
+      {/* Compact 2-col Mobile / 3-col Desktop Remote Actions */}
+      <section className='rounded-[20px] border border-border/80 bg-card p-3.5 sm:p-4'>
+        <div className='mb-3 flex items-center justify-between'>
+          <h2 className='text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground'>
+            Controles Remotos
+          </h2>
+          <span className='text-[11px] text-muted-foreground/80'>Conta Starlink</span>
+        </div>
+        <div className='grid grid-cols-2 sm:grid-cols-3 gap-2.5'>
+          {quickActions.map(({ id, title, subtitle, Icon, accentBg, accentText, onClick }) => (
             <button
               key={id}
               type='button'
               onClick={onClick}
-              className='flex items-start gap-3 rounded-xl border border-border/80 bg-secondary/40 p-3 text-left transition-colors hover:border-sky-500/40 hover:bg-secondary/75 cursor-pointer'
+              className='group flex flex-col gap-2.5 rounded-2xl border border-border/70 bg-secondary/35 p-3 text-left transition-all hover:border-border hover:bg-secondary/70 active:scale-[0.98] cursor-pointer'
             >
-              <div className='flex size-8 flex-none items-center justify-center rounded-lg bg-background/80 text-foreground'>
-                <Icon className='size-4' />
+              <div className='flex items-center justify-between w-full'>
+                <div
+                  className={`flex size-9 items-center justify-center rounded-xl border ${accentBg} ${accentText}`}
+                >
+                  <Icon className='size-[18px]' />
+                </div>
+                <ChevronRightIcon className='size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground' />
               </div>
               <div className='min-w-0'>
-                <div className='text-[13.5px] font-semibold text-foreground leading-tight'>
+                <div className='text-[13.5px] font-semibold text-foreground leading-tight truncate'>
                   {title}
                 </div>
-                <div className='mt-0.5 text-[11.5px] text-muted-foreground leading-snug'>
+                <div className='mt-0.5 text-[11px] text-muted-foreground leading-snug line-clamp-1'>
                   {subtitle}
                 </div>
               </div>
             </button>
           ))}
         </div>
-      </SectionCard>
+      </section>
 
-      {/* Hardware & plan summary */}
-      <section className='grid grid-cols-2 gap-3.5 max-[820px]:grid-cols-1'>
-        <SectionCard title='Equipamentos'>
-          <div className='flex flex-col gap-2.5 text-[12.5px]'>
-            <div className='flex items-center justify-between gap-2'>
-              <span className='text-muted-foreground'>Antena</span>
-              <span className='font-mono text-[12px] text-foreground truncate max-w-[65%]'>
+      {/* Hardware & Service Plan Details */}
+      <section className='grid grid-cols-2 gap-3 max-[820px]:grid-cols-1'>
+        <div className='rounded-[20px] border border-border/80 bg-card p-4'>
+          <div className='mb-3 flex items-center gap-2'>
+            <RouterIcon className='size-4 text-sky-400' />
+            <h2 className='text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground'>
+              Equipamentos
+            </h2>
+          </div>
+          <div className='divide-y divide-border/50 text-[12.5px]'>
+            <div className='flex items-center justify-between gap-2 py-2 first:pt-0'>
+              <span className='text-muted-foreground'>Firmware antena</span>
+              <span className='font-mono text-[11.5px] text-foreground truncate max-w-[60%]'>
                 {swVersion ?? "—"}
               </span>
             </div>
-            <div className='flex items-center justify-between gap-2'>
+            <div className='flex items-center justify-between gap-2 py-2'>
               <span className='text-muted-foreground'>Roteador</span>
               <span className='inline-flex items-center gap-1.5 text-foreground'>
-                {routerHardwareName(routerTel?.hardwareVersion)}
+                <span className='truncate max-w-[140px]'>
+                  {routerHardwareName(routerTel?.hardwareVersion)}
+                </span>
                 <Badge variant='status' tone={routerState === "online" ? "good" : "neutral"}>
                   {routerState === "online" ? "Online" : "Offline"}
                 </Badge>
               </span>
             </div>
             {routerTel?.uptimeS != null && (
-              <div className='flex items-center justify-between gap-2'>
-                <span className='text-muted-foreground'>Uptime do roteador</span>
+              <div className='flex items-center justify-between gap-2 py-2'>
+                <span className='text-muted-foreground'>Uptime roteador</span>
                 <span className='font-mono text-[12px] tabular-nums text-foreground'>
                   {formatUptime(routerTel.uptimeS, t)}
                 </span>
               </div>
             )}
             {routerTel?.isBypassed != null && (
-              <div className='flex items-center justify-between gap-2'>
-                <span className='text-muted-foreground'>Modo Bypass</span>
-                <span className='text-foreground'>
+              <div className='flex items-center justify-between gap-2 py-2 last:pb-0'>
+                <span className='inline-flex items-center gap-1.5 text-muted-foreground'>
+                  <ShieldCheckIcon className='size-3.5 text-muted-foreground/80' />
+                  Modo Bypass
+                </span>
+                <span className='font-medium text-foreground'>
                   {routerTel.isBypassed ? "Ativado" : "Desativado"}
                 </span>
               </div>
             )}
           </div>
-        </SectionCard>
+        </div>
 
-        <SectionCard title='Plano e Localização'>
-          <div className='flex flex-col gap-2.5 text-[12.5px]'>
-            <div className='flex items-center justify-between gap-2'>
+        <div className='rounded-[20px] border border-border/80 bg-card p-4'>
+          <div className='mb-3 flex items-center gap-2'>
+            <MapPinIcon className='size-4 text-emerald-400' />
+            <h2 className='text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground'>
+              Plano e Localização
+            </h2>
+          </div>
+          <div className='divide-y divide-border/50 text-[12.5px]'>
+            <div className='flex items-center justify-between gap-2 py-2 first:pt-0'>
               <span className='text-muted-foreground'>Plano</span>
               <span className='inline-flex items-center gap-1.5 text-foreground text-right'>
                 {sub?.productDescription ?? "—"}
@@ -365,13 +507,13 @@ export function CloudRemoteDashboard({
                 )}
               </span>
             </div>
-            <div className='flex items-center justify-between gap-2'>
+            <div className='flex items-center justify-between gap-2 py-2'>
               <span className='text-muted-foreground'>Linha de serviço</span>
-              <span className='font-mono text-[12px] text-foreground'>
+              <span className='font-mono text-[11.5px] text-foreground'>
                 {line?.serviceLineNumber ?? "—"}
               </span>
             </div>
-            <div className='flex items-start justify-between gap-3'>
+            <div className='flex items-start justify-between gap-3 py-2 last:pb-0'>
               <span className='text-muted-foreground flex-none'>Endereço</span>
               <span className='text-right text-foreground leading-snug'>
                 {address?.formattedAddress ??
@@ -379,7 +521,7 @@ export function CloudRemoteDashboard({
               </span>
             </div>
           </div>
-        </SectionCard>
+        </div>
       </section>
     </main>
   );
