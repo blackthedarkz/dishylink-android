@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DishyDroid — Monitor Starlink para Android (Open Source)</title>
+    <meta
+      name="description"
+      content="Monitor local e remoto independente para antenas e roteadores Starlink no Android. Telemetria em tempo real pelo Wi-Fi, Painel Remoto em 4G/5G, seletor multi-antena e código aberto."
+    />
+    <meta property="og:title" content="DishyDroid — Monitor Starlink para Android" />
+    <meta
+      property="og:description"
+      content="Acompanhe e controle sua antena e roteador Starlink direto no Android — pela rede local ou remotamente pela sua conta."
+    />
+    <meta property="og:image" content="logo.png" />
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #070b12;
+        --bg-elev: #0d1420;
+        --bg-card: rgba(16, 24, 38, 0.72);
+        --border: rgba(148, 163, 184, 0.14);
+        --border-bright: rgba(56, 189, 248, 0.35);
+        --ink: #f1f5f9;
+        --ink-muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-2: #818cf8;
+        --emerald: #34d399;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background-color: var(--bg);
+        color: var(--ink);
+        line-height: 1.6;
+        overflow-x: hidden;
+        background-image:
+          radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.14), transparent 36%),
+          radial-gradient(circle at 84% 12%, rgba(99, 102, 241, 0.12), transparent 38%),
+          radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 28px 28px;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* Navbar */
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        background: rgba(7, 11, 18, 0.78);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav-inner {
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        font-size: 18px;
+        letter-spacing: 0.08em;
+      }
+
+      .brand img {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ink-muted);
+      }
+
+      .nav-links a:hover {
+        color: var(--ink);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 14px;
+        padding: 10px 20px;
+        transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+
+      .btn:active {
+        transform: scale(0.98);
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #38bdf8, #2563eb);
+        color: #ffffff;
+        box-shadow: 0 10px 28px -8px rgba(56, 189, 248, 0.55);
+      }
+
+      .btn-primary:hover {
+        box-shadow: 0 14px 36px -8px rgba(56, 189, 248, 0.72);
+        transform: translateY(-1px);
+      }
+
+      .btn-secondary {
+        background: rgba(15, 23, 42, 0.75);
+        color: var(--ink);
+        border-color: var(--border);
+      }
+
+      .btn-secondary:hover {
+        border-color: rgba(148, 163, 184, 0.35);
+        background: rgba(30, 41, 59, 0.85);
+      }
+
+      .btn-lg {
+        font-size: 15.5px;
+        padding: 14px 26px;
+      }
+
+      /* Hero */
+      .hero {
+        padding: 64px 0 56px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.08fr 0.92fr;
+        align-items: center;
+        gap: 48px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #7dd3fc;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        margin-bottom: 20px;
+      }
+
+      .pill-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 10px var(--emerald);
+      }
+
+      h1 {
+        font-size: clamp(34px, 5vw, 54px);
+        font-weight: 800;
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+        margin-bottom: 18px;
+      }
+
+      .grad-text {
+        background: linear-gradient(135deg, #ffffff 30%, #7dd3fc 75%, #a5b4fc 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .hero-sub {
+        font-size: 17px;
+        color: var(--ink-muted);
+        max-width: 540px;
+        margin-bottom: 28px;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .download-meta {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .download-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Dual Phone Hero Showcase */
+      .hero-phones {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 490px;
+      }
+
+      .hero-glow {
+        position: absolute;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.26), rgba(99, 102, 241, 0.12) 55%, transparent 72%);
+        filter: blur(28px);
+        pointer-events: none;
+      }
+
+      .phone-frame {
+        position: relative;
+        border-radius: 34px;
+        padding: 9px;
+        background: linear-gradient(160deg, rgba(148, 163, 184, 0.28), rgba(15, 23, 42, 0.95) 45%, rgba(56, 189, 248, 0.22));
+        box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.85);
+        transition: transform 0.3s ease;
+      }
+
+      .phone-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 26px;
+        background: #06090f;
+      }
+
+      .phone-main {
+        width: 248px;
+        z-index: 2;
+        transform: translateX(-28px) rotate(-2deg);
+      }
+
+      .phone-back {
+        width: 224px;
+        z-index: 1;
+        margin-left: -76px;
+        transform: translateY(24px) rotate(4deg);
+        opacity: 0.94;
+      }
+
+      .hero-phones:hover .phone-main {
+        transform: translateX(-34px) rotate(-1deg) translateY(-4px);
+      }
+
+      .hero-phones:hover .phone-back {
+        transform: translateY(18px) rotate(5deg);
+      }
+
+      /* Sections */
+      section {
+        padding: 64px 0;
+      }
+
+      .section-head {
+        text-align: center;
+        max-width: 660px;
+        margin: 0 auto 42px;
+      }
+
+      .section-kicker {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+
+      h2 {
+        font-size: clamp(26px, 3.6vw, 38px);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        margin-bottom: 12px;
+      }
+
+      .section-head p {
+        color: var(--ink-muted);
+        font-size: 15.5px;
+      }
+
+      /* Screenshots Gallery */
+      .gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 24px;
+      }
+
+      .shot-card {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 16px;
+        transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        cursor: pointer;
+      }
+
+      .shot-card:hover {
+        border-color: var(--border-bright);
+        transform: translateY(-4px);
+        box-shadow: 0 18px 42px -18px rgba(56, 189, 248, 0.32);
+      }
+
+      .shot-thumb {
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #05080e;
+        aspect-ratio: 390 / 844;
+      }
+
+      .shot-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.35s ease;
+      }
+
+      .shot-card:hover .shot-thumb img {
+        transform: scale(1.025);
+      }
+
+      .shot-info h3 {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+
+      .shot-info p {
+        font-size: 13px;
+        color: var(--ink-muted);
+        line-height: 1.45;
+      }
+
+      /* Features Grid */
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+
+      .feat-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 24px;
+        transition: border-color 0.2s ease;
+      }
+
+      .feat-card:hover {
+        border-color: rgba(56, 189, 248, 0.28);
+      }
+
+      .feat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 16px;
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        background: rgba(56, 189, 248, 0.1);
+        color: #7dd3fc;
+      }
+
+      .feat-icon.emerald {
+        background: rgba(52, 211, 153, 0.1);
+        border-color: rgba(52, 211, 153, 0.24);
+        color: #34d399;
+      }
+
+      .feat-icon.indigo {
+        background: rgba(129, 140, 248, 0.12);
+        border-color: rgba(129, 140, 248, 0.25);
+        color: #a5b4fc;
+      }
+
+      .feat-icon.amber {
+        background: rgba(251, 191, 36, 0.1);
+        border-color: rgba(251, 191, 36, 0.24);
+        color: #fbbf24;
+      }
+
+      .feat-card h3 {
+        font-size: 16.5px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+
+      .feat-card p {
+        font-size: 14px;
+        color: var(--ink-muted);
+      }
+
+      /* Install Steps */
+      .steps-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+
+      .step-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 24px;
+      }
+
+      .step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+        font-size: 14px;
+        background: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        margin-bottom: 14px;
+      }
+
+      .step-card h3 {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .step-card p {
+        font-size: 14px;
+        color: var(--ink-muted);
+      }
+
+      /* Release Banner */
+      .release-box {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(15, 23, 42, 0.85));
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        border-radius: 26px;
+        padding: 32px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .release-box h2 {
+        font-size: 24px;
+        margin-bottom: 8px;
+      }
+
+      .release-notes {
+        color: var(--ink-muted);
+        font-size: 14px;
+        max-width: 640px;
+        white-space: pre-line;
+      }
+
+      /* Footer */
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 36px 0 48px;
+        color: var(--ink-muted);
+        font-size: 13px;
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        font-weight: 500;
+      }
+
+      .footer-links a:hover {
+        color: var(--ink);
+      }
+
+      /* Lightbox Modal */
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(3, 6, 12, 0.9);
+        backdrop-filter: blur(10px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .lightbox.open {
+        display: flex;
+      }
+
+      .lightbox-body {
+        position: relative;
+        max-width: 420px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .lightbox-img {
+        max-height: 78vh;
+        width: auto;
+        max-width: 100%;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.9);
+      }
+
+      .lightbox-caption {
+        text-align: center;
+        font-size: 14px;
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .lightbox-controls {
+        display: flex;
+        gap: 10px;
+      }
+
+      .lb-btn {
+        background: rgba(30, 41, 59, 0.9);
+        border: 1px solid var(--border);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .lb-btn:hover {
+        border-color: var(--border-bright);
+      }
+
+      /* Responsive */
+      @media (max-width: 920px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+          text-align: center;
+        }
+        .hero-sub {
+          margin-left: auto;
+          margin-right: auto;
+        }
+        .hero-actions,
+        .download-meta {
+          justify-content: center;
+        }
+        .features-grid,
+        .steps-grid {
+          grid-template-columns: 1fr;
+        }
+        .nav-links {
+          display: none;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .hero {
+          padding: 36px 0 32px;
+        }
+        .hero-phones {
+          min-height: 390px;
+        }
+        .phone-main {
+          width: 196px;
+          transform: translateX(-14px) rotate(-2deg);
+        }
+        .phone-back {
+          width: 176px;
+          margin-left: -58px;
+        }
+        .gallery-grid {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 12px;
+        }
+        .shot-card {
+          padding: 10px;
+          border-radius: 18px;
+        }
+        .shot-info h3 {
+          font-size: 13.5px;
+        }
+        .shot-info p {
+          font-size: 11.5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav-inner">
+        <a href="#" class="brand">
+          <img src="logo.png" alt="Logo DishyDroid" />
+          <span>DishyDroid</span>
+        </a>
+        <nav class="nav-links" aria-label="Navegação">
+          <a href="#capturas">Capturas</a>
+          <a href="#recursos">Recursos</a>
+          <a href="#instalar">Como instalar</a>
+          <a href="https://github.com/blackthedarkz/dishylink-android" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <a id="nav-download" class="btn btn-primary" href="https://github.com/blackthedarkz/dishylink-android/releases/latest">
+          Baixar APK
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <div class="pill">
+              <span class="pill-dot"></span>
+              <span id="version-pill">Versão mais recente · Android 7.0+ · Open Source</span>
+            </div>
+            <h1>
+              <span class="grad-text">Controle total da sua Starlink no Android.</span>
+            </h1>
+            <p class="hero-sub">
+              Monitore sua antena e roteador em tempo real pela rede local (mesmo sem internet) ou
+              remotamente pelo 4G/5G usando sua conta Starlink — com seletor multi-antena, satélites
+              3D e atualização automática.
+            </p>
+            <div class="hero-actions">
+              <a
+                id="hero-download"
+                class="btn btn-primary btn-lg"
+                href="https://github.com/blackthedarkz/dishylink-android/releases/latest"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span id="hero-download-label">Baixar DishyDroid APK</span>
+              </a>
+              <a
+                class="btn btn-secondary btn-lg"
+                href="https://github.com/blackthedarkz/dishylink-android"
+                target="_blank"
+                rel="noopener"
+              >
+                Ver código no GitHub
+              </a>
+            </div>
+            <div class="download-meta">
+              <span id="apk-version-meta">APK assinado · Licença MIT</span>
+              <span id="apk-size-meta">100% gratuito e sem anúncios</span>
+            </div>
+          </div>
+
+          <div class="hero-phones" aria-label="Prévia do aplicativo DishyDroid">
+            <div class="hero-glow"></div>
+            <div class="phone-frame phone-main">
+              <img src="screenshots/local-dashboard.png" alt="Painel Local Wi-Fi do DishyDroid" />
+            </div>
+            <div class="phone-frame phone-back">
+              <img src="screenshots/remote-dashboard.png" alt="Painel Remoto 4G/5G do DishyDroid" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screenshots Gallery -->
+      <section id="capturas">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Galeria do Aplicativo</div>
+            <h2>Veja o DishyDroid por dentro</h2>
+            <p>Toque em qualquer captura de tela para ampliar em tela cheia.</p>
+          </div>
+
+          <div class="gallery-grid" id="gallery">
+            <article class="shot-card" data-src="screenshots/local-dashboard.png" data-caption="Painel Local (Wi-Fi) — Telemetria 1 Hz em tempo real">
+              <div class="shot-thumb">
+                <img src="screenshots/local-dashboard.png" alt="Painel Local Wi-Fi" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Painel Local (Wi-Fi)</h3>
+                <p>Download, upload, latência com nota, consumo em Watts, pings e gráfico ao vivo.</p>
+              </div>
+            </article>
+
+            <article class="shot-card" data-src="screenshots/remote-dashboard.png" data-caption="Painel Remoto (4G/5G) — Monitoramento pela Conta Starlink">
+              <div class="shot-thumb">
+                <img src="screenshots/remote-dashboard.png" alt="Painel Remoto Nuvem" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Painel Remoto (4G/5G)</h3>
+                <p>Status online, velocidade, ping, qualidade do sinal, obstrução e atalhos fora de casa.</p>
+              </div>
+            </article>
+
+            <article class="shot-card" data-src="screenshots/dish-selector.png" data-caption="Seletor Multi-Antena — Alterne entre todas as Starlinks da conta">
+              <div class="shot-thumb">
+                <img src="screenshots/dish-selector.png" alt="Seletor Multi-Antena" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Seletor Multi-Antena</h3>
+                <p>Abre direto no Wi-Fi local e permite alternar com 1 toque para outras antenas da conta.</p>
+              </div>
+            </article>
+
+            <article class="shot-card" data-src="screenshots/network-devices.png" data-caption="Rede e Dispositivos — Veja, pause e renomeie aparelhos conectados">
+              <div class="shot-thumb">
+                <img src="screenshots/network-devices.png" alt="Rede e Dispositivos Conectados" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Rede e Dispositivos</h3>
+                <p>Lista todos os aparelhos conectados com banda Wi-Fi/Ethernet, pausar internet e renomear.</p>
+              </div>
+            </article>
+
+            <article class="shot-card" data-src="screenshots/data-usage.png" data-caption="Uso de Dados — Faturamento mensal e histórico diário Starlink">
+              <div class="shot-thumb">
+                <img src="screenshots/data-usage.png" alt="Uso de Dados Starlink" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Uso de Dados</h3>
+                <p>Acompanhe o consumo mensal e diário oficial da sua conta Starlink ou da sessão local.</p>
+              </div>
+            </article>
+
+            <article class="shot-card" data-src="screenshots/settings-dish.png" data-caption="Configurações da Antena — Neve, repouso, atualizações e reiniciar">
+              <div class="shot-thumb">
+                <img src="screenshots/settings-dish.png" alt="Configurações da Antena" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Config. da Antena</h3>
+                <p>Derretimento de neve, programação de repouso, janela de atualização, reiniciar e guardar.</p>
+              </div>
+            </article>
+
+            <article class="shot-card" data-src="screenshots/settings-router.png" data-caption="Configurações do Roteador — Redes Wi-Fi, DNS, Bypass e Reiniciar">
+              <div class="shot-thumb">
+                <img src="screenshots/settings-router.png" alt="Configurações do Roteador" loading="lazy" />
+              </div>
+              <div class="shot-info">
+                <h3>Config. do Roteador</h3>
+                <p>Gerencie redes Wi-Fi, DNS personalizado, modo Bypass e reinicie o roteador de qualquer lugar.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="recursos">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Por que usar o DishyDroid</div>
+            <h2>Rápido no Wi-Fi. Completo no 4G/5G.</h2>
+            <p>Projetado para celulares Android com proxy Kotlin local, zero servidor intermediário e atualizações automáticas.</p>
+          </div>
+
+          <div class="features-grid">
+            <div class="feat-card">
+              <div class="feat-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              </div>
+              <h3>Funciona mesmo sem internet</h3>
+              <p>Proxy nativo em Kotlin conecta direto na antena (<code>192.168.100.1</code>) e no roteador (<code>192.168.1.1</code>) pela rede local.</p>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-icon indigo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+              </div>
+              <h3>Acesso Remoto pela Conta</h3>
+              <p>Fora de casa, veja status ao vivo, gerencie dispositivos, consulte o faturamento e reinicie antena ou roteador pela sua conta Starlink.</p>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-icon emerald">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+              </div>
+              <h3>Multi-Antena Inteligente</h3>
+              <p>Conectou no Wi-Fi de uma Starlink? Ele abre direto nela. Quer checar outra antena da sua conta? Basta trocar pelo seletor no topo.</p>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-icon amber">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+              </div>
+              <h3>Satélites 3D ao Vivo</h3>
+              <p>Domo 3D interativo com gesto de pinça (zoom), mapa de obstruções e órbitas atualizadas via CelesTrak com cache local de 6h.</p>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </div>
+              <h3>Auto-Atualização + Web OTA</h3>
+              <p>Recebe melhorias de interface automaticamente dentro do próprio app sem precisar reinstalar o APK toda hora.</p>
+            </div>
+
+            <div class="feat-card">
+              <div class="feat-icon emerald">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <h3>Privacidade e Código Aberto</h3>
+              <p>Sem rastreadores, sem anúncios e sem servidores próprios. Todo histórico (IndexedDB) e sessão ficam apenas no seu celular.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Install Steps -->
+      <section id="instalar">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Instalação Rápida</div>
+            <h2>Comece em menos de 1 minuto</h2>
+          </div>
+
+          <div class="steps-grid">
+            <div class="step-card">
+              <div class="step-num">1</div>
+              <h3>Baixe o APK</h3>
+              <p>Toque no botão <strong>Baixar DishyDroid APK</strong> acima para baixar a versão assinada mais recente direto do GitHub.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">2</div>
+              <h3>Instale no Android</h3>
+              <p>Abra o arquivo baixado e permita a instalação de fontes desconhecidas se o Android solicitar.</p>
+            </div>
+            <div class="step-card">
+              <div class="step-num">3</div>
+              <h3>Conecte e aproveite</h3>
+              <p>No Wi-Fi da Starlink os dados aparecem na hora. Para usar fora de casa (4G/5G), entre na sua conta na aba <strong>Conta</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Latest Release Box -->
+      <section style="padding-top: 16px;">
+        <div class="container">
+          <div class="release-box">
+            <div>
+              <h2 id="release-title">Pronto para testar o DishyDroid?</h2>
+              <p class="release-notes" id="release-notes">
+                Baixe agora a versão mais recente assinada para Android 7.0+ diretamente do GitHub Releases.
+              </p>
+            </div>
+            <a
+              id="footer-download"
+              class="btn btn-primary btn-lg"
+              href="https://github.com/blackthedarkz/dishylink-android/releases/latest"
+            >
+              Baixar APK agora
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <div class="footer-links">
+          <a href="https://github.com/blackthedarkz/dishylink-android" target="_blank" rel="noopener">Repositório GitHub</a>
+          <a href="https://github.com/blackthedarkz/dishylink-android/releases" target="_blank" rel="noopener">Todas as Releases</a>
+          <a href="https://github.com/blackthedarkz/dishylink-android/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacidade</a>
+          <a href="https://github.com/blackthedarkz/dishylink-android/blob/main/LICENSE" target="_blank" rel="noopener">Licença MIT</a>
+          <a href="https://github.com/DaveyHert/dishylink" target="_blank" rel="noopener">Projeto Original (Dishylink)</a>
+        </div>
+        <p>
+          <strong>Aviso de Independência:</strong> O DishyDroid é um aplicativo independente e não oficial mantido por
+          <strong>blackthedarkz</strong>, baseado no projeto open-source Dishylink (Davey Hert), sem vínculo ou afiliação
+          com Davey Hert nem com a SpaceX / Starlink.
+        </p>
+      </div>
+    </footer>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Visualização da captura de tela">
+      <div class="lightbox-body">
+        <img class="lightbox-img" id="lb-img" src="" alt="" />
+        <div class="lightbox-caption" id="lb-caption"></div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-prev">← Anterior</button>
+          <button type="button" class="lb-btn" id="lb-close">Fechar</button>
+          <button type="button" class="lb-btn" id="lb-next">Próxima →</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 1. Live GitHub Releases lookup (always finds the newest APK even if latest release is Web OTA)
+      (async function loadLatestRelease() {
+        try {
+          const res = await fetch("https://api.github.com/repos/blackthedarkz/dishylink-android/releases?per_page=10");
+          if (!res.ok) return;
+          const releases = await res.json();
+          if (!Array.isArray(releases) || releases.length === 0) return;
+
+          const latest = releases[0];
+          const apkRelease = releases.find((r) => (r.assets || []).some((a) => a.name.endsWith(".apk"))) || latest;
+          const apkAsset = (apkRelease.assets || []).find((a) => a.name.endsWith(".apk"));
+
+          const versionPill = document.getElementById("version-pill");
+          if (versionPill) {
+            versionPill.textContent = `${latest.tag_name} · Android 7.0+ · Open Source MIT`;
+          }
+
+          if (apkAsset) {
+            const mb = (apkAsset.size / (1024 * 1024)).toFixed(1);
+            for (const id of ["nav-download", "hero-download", "footer-download"]) {
+              const el = document.getElementById(id);
+              if (el) el.href = apkAsset.browser_download_url;
+            }
+            const label = document.getElementById("hero-download-label");
+            if (label) label.textContent = `Baixar DishyDroid ${apkRelease.tag_name}`;
+            const verMeta = document.getElementById("apk-version-meta");
+            if (verMeta) verMeta.textContent = `${apkAsset.name} · ${mb} MB`;
+          }
+
+          const titleEl = document.getElementById("release-title");
+          const notesEl = document.getElementById("release-notes");
+          if (titleEl) titleEl.textContent = `Última versão: ${latest.tag_name}`;
+          if (notesEl && latest.body) {
+            const clean = latest.body
+              .split("\n")
+              .map((l) => l.trim())
+              .filter(Boolean)
+              .slice(0, 5)
+              .join("\n");
+            if (clean) notesEl.textContent = clean;
+          }
+        } catch {
+          // Fallback links to /releases/latest already work without JS
+        }
+      })();
+
+      // 2. Interactive Lightbox for screenshots
+      (function setupLightbox() {
+        const cards = Array.from(document.querySelectorAll(".shot-card"));
+        const lb = document.getElementById("lightbox");
+        const lbImg = document.getElementById("lb-img");
+        const lbCap = document.getElementById("lb-caption");
+        let idx = 0;
+
+        function show(i) {
+          idx = (i + cards.length) % cards.length;
+          const card = cards[idx];
+          lbImg.src = card.dataset.src;
+          lbImg.alt = card.dataset.caption;
+          lbCap.textContent = card.dataset.caption;
+          lb.classList.add("open");
+        }
+
+        function close() {
+          lb.classList.remove("open");
+        }
+
+        cards.forEach((card, i) => card.addEventListener("click", () => show(i)));
+        document.getElementById("lb-prev").addEventListener("click", () => show(idx - 1));
+        document.getElementById("lb-next").addEventListener("click", () => show(idx + 1));
+        document.getElementById("lb-close").addEventListener("click", close);
+        lb.addEventListener("click", (e) => {
+          if (e.target === lb) close();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (!lb.classList.contains("open")) return;
+          if (e.key === "Escape") close();
+          if (e.key === "ArrowLeft") show(idx - 1);
+          if (e.key === "ArrowRight") show(idx + 1);
+        });
+      })();
+    </script>
+  </body>
+</html>
