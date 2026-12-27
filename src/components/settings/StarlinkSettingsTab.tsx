@@ -22,6 +22,7 @@ import type { useDishSettings } from "../../hooks/useDishSettings";
 import { AccountRequiredError } from "../../lib/dishConfigUpdate";
 import { runCloudDishAction } from "../../lib/starlinkCloud";
 import { errorText } from "../../lib/errorText";
+import { copySupportReport } from "../../lib/supportReport";
 import { AccountRequiredNotice } from "../shared/AccountRequiredNotice";
 import {
   CollapsibleSection,
@@ -277,6 +278,13 @@ export function StarlinkSettingsTab({
             </button>
           </SettingRow>
 
+          <SettingRow
+            title={t("toolkit.supportReportTitle")}
+            caption={t("toolkit.supportReportDesc")}
+          >
+            <SupportReportCopyButton status={status} />
+          </SettingRow>
+
           <SectionLabel>{t("settings.maintenance")}</SectionLabel>
           <DangerAction
             title={t("settings.resetObstruction")}
@@ -356,5 +364,27 @@ export function StarlinkSettingsTab({
         )}
       </CollapsibleSection>
     </>
+  );
+}
+
+function SupportReportCopyButton({ status }: { status: DishStatusJson | null }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <button
+      type='button'
+      className={actionButton("subtle")}
+      onClick={() => {
+        void copySupportReport({ status, t }).then((ok) => {
+          if (ok) {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2500);
+          }
+        });
+      }}
+    >
+      {copied ? t("toolkit.supportReportCopied") : t("toolkit.supportReportCopy")}
+    </button>
   );
 }

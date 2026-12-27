@@ -32,6 +32,10 @@ export interface AndroidBridge {
   isSelfUpdateEnabled?: () => boolean;
   /** Manually checks GitHub Releases for a newer version. */
   checkForUpdates?: () => void;
+  /** Returns true if the background offline watchdog worker is enabled. */
+  isOfflineWatchdogEnabled?: () => boolean;
+  /** Enables or disables the background offline watchdog worker. */
+  setOfflineWatchdogEnabled?: (enabled: boolean) => void;
 }
 
 declare global {

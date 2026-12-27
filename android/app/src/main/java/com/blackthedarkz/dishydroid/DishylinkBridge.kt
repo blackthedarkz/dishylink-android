@@ -203,4 +203,19 @@ class DishylinkBridge(private val activity: MainActivity) {
             activity.triggerManualUpdateCheck()
         }
     }
+
+    @JavascriptInterface
+    fun isOfflineWatchdogEnabled(): Boolean {
+        return OfflineWatchdogWorker.isEnabled(activity.applicationContext)
+    }
+
+    @JavascriptInterface
+    fun setOfflineWatchdogEnabled(enabled: Boolean) {
+        OfflineWatchdogWorker.setEnabled(activity.applicationContext, enabled)
+        if (enabled && !hasNotificationPermission()) {
+            activity.runOnUiThread {
+                activity.requestNotificationPermission()
+            }
+        }
+    }
 }

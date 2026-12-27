@@ -359,6 +359,25 @@ function BadgeModeRow() {
   );
 }
 
+function OfflineWatchdogRow() {
+  const { t } = useTranslation();
+  const bridge = window.dishylinkAndroid;
+  const [enabled, setEnabled] = useState(() => Boolean(bridge?.isOfflineWatchdogEnabled?.()));
+
+  if (!bridge?.setOfflineWatchdogEnabled) return null;
+
+  const toggle = (next: boolean) => {
+    setEnabled(next);
+    bridge.setOfflineWatchdogEnabled?.(next);
+  };
+
+  return (
+    <SettingRow title={t("toolkit.watchdogTitle")} caption={t("toolkit.watchdogDesc")}>
+      <Switch checked={enabled} onCheckedChange={toggle} />
+    </SettingRow>
+  );
+}
+
 export function AppSettingsTab({ clients }: { clients: WifiClientJson[] }) {
   const { t } = useTranslation();
   const toolbarStyle = useSyncExternalStore(subscribeToToolbarStyle, readToolbarStyle);
@@ -439,6 +458,8 @@ export function AppSettingsTab({ clients }: { clients: WifiClientJson[] }) {
           </Select>
         </SettingRow>
       )}
+
+      <OfflineWatchdogRow />
 
       {window.dishylinkAndroid?.checkForUpdates &&
         window.dishylinkAndroid?.isSelfUpdateEnabled?.() !== false && (

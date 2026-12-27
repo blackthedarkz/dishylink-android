@@ -122,7 +122,11 @@
     "terminalCount_other": "{{count}} terminals",
     "noDevices": "No devices on this account.",
     "inactive": "Inactive",
-    "status": { "online": "online", "offline": "offline", "inactive": "inactive" },
+    "status": {
+      "online": "online",
+      "offline": "offline",
+      "inactive": "inactive"
+    },
     "starlinkId": "Starlink ID",
     "serialNumber": "Serial number",
     "kitNumber": "Kit number",
@@ -1216,8 +1220,14 @@
         "ok": "No water inside the router",
         "firing": "Water detected inside the router"
       },
-      "thermalShutdown": { "ok": "Not overheated", "firing": "Dish shut itself down to cool off" },
-      "noEthernetLink": { "ok": "Ethernet connected", "firing": "No Ethernet link to the router" },
+      "thermalShutdown": {
+        "ok": "Not overheated",
+        "firing": "Dish shut itself down to cool off"
+      },
+      "noEthernetLink": {
+        "ok": "Ethernet connected",
+        "firing": "No Ethernet link to the router"
+      },
       "motorsStuck": {
         "ok": "Motors healthy",
         "firing": "Motors are stuck — the dish cannot aim itself"
@@ -1247,13 +1257,19 @@
         "ok": "Mast is near vertical",
         "firing": "Mast is not near vertical"
       },
-      "lowMotorCurrent": { "ok": "Motor current normal", "firing": "Low motor current" },
+      "lowMotorCurrent": {
+        "ok": "Motor current normal",
+        "firing": "Low motor current"
+      },
       "lowerSignalThanPredicted": {
         "ok": "Signal as predicted",
         "firing": "Weather interference",
         "advice": "Heavy rain, snow, or thick cloud is weakening the signal below what the dish predicted — it clears when the weather does. If skies are clear, check the dish's view of the sky for new obstructions."
       },
-      "dbfTelemStale": { "ok": "Telemetry current", "firing": "Dish telemetry has gone stale" },
+      "dbfTelemStale": {
+        "ok": "Telemetry current",
+        "firing": "Dish telemetry has gone stale"
+      },
       "unexpectedLocation": {
         "ok": "At service location",
         "firing": "Dish is away from its registered service location"
@@ -1262,16 +1278,28 @@
         "ok": "Obstruction map intact",
         "firing": "Obstruction map was reset — it is remapping the sky"
       },
-      "roaming": { "ok": "Not roaming", "firing": "Roaming — away from your registered address" },
-      "isHeating": { "ok": "Not heating", "firing": "Heating itself to melt snow or ice" },
-      "isPowerSaveIdle": { "ok": "Not sleeping", "firing": "Sleeping to save power" },
+      "roaming": {
+        "ok": "Not roaming",
+        "firing": "Roaming — away from your registered address"
+      },
+      "isHeating": {
+        "ok": "Not heating",
+        "firing": "Heating itself to melt snow or ice"
+      },
+      "isPowerSaveIdle": {
+        "ok": "Not sleeping",
+        "firing": "Sleeping to save power"
+      },
       "installPending": {
         "ok": "Starlink software update install completed",
         "firing": "Starlink software update install pending"
       }
     },
     "router": {
-      "poeFuseBlown": { "ok": "Power supply fuse intact", "firing": "Power supply fuse has blown" },
+      "poeFuseBlown": {
+        "ok": "Power supply fuse intact",
+        "firing": "Power supply fuse has blown"
+      },
       "poeVinOvervoltage": {
         "ok": "Power input normal",
         "firing": "Power supply input voltage is too high"
@@ -1288,7 +1316,10 @@
         "ok": "Dish reachable over power supply",
         "firing": "Cannot reach the dish through the power supply"
       },
-      "ethSwitchError": { "ok": "Ethernet switch healthy", "firing": "Ethernet switch error" },
+      "ethSwitchError": {
+        "ok": "Ethernet switch healthy",
+        "firing": "Ethernet switch error"
+      },
       "wanEthPoorConnection": {
         "ok": "Good connection to the dish",
         "firing": "Poor Ethernet connection to the dish"
@@ -1338,7 +1369,10 @@
         "ok": "Router configured",
         "firing": "Router is freshly fused and not yet set up"
       },
-      "sandboxDisabled": { "ok": "Sandbox available", "firing": "Sandbox mode is disabled" },
+      "sandboxDisabled": {
+        "ok": "Sandbox available",
+        "firing": "Sandbox mode is disabled"
+      },
       "onlyOverflightBlocked": {
         "ok": "Service unrestricted",
         "firing": "Only overflight service is blocked"
@@ -1354,7 +1388,10 @@
         "firing": "Dish isn’t answering",
         "advice": "Check that the dish has power and that its cable to the router is seated at both ends."
       },
-      "routerUnreachable": { "ok": "Router is answering", "firing": "Router isn’t answering" },
+      "routerUnreachable": {
+        "ok": "Router is answering",
+        "firing": "Router isn’t answering"
+      },
       "starlinkOutage": {
         "ok": "Pings to the Starlink network are succeeding again",
         "firing": "The dish is reachable, but pings to the Starlink network are failing",
@@ -1372,7 +1409,11 @@
   },
   "eventDetail": {
     "title": "Event details",
-    "kind": { "outage": "Outage", "degraded": "Degraded", "info": "Info" },
+    "kind": {
+      "outage": "Outage",
+      "degraded": "Degraded",
+      "info": "Info"
+    },
     "span": "{{start}} to {{end}}",
     "noReport": "The history recorder did not time this event, so there are no figures for it.",
     "beforeDrop": "Five minutes before the drop",
@@ -1423,7 +1464,10 @@
       "label": "No service scheduled",
       "tip": "Network gave your cell no time slot (seen during network congestion, service issues, account problems, or right after boot before a schedule downloads)."
     },
-    "UNKNOWN": { "label": "Unknown Event", "tip": "Dish couldn't classify the drop." },
+    "UNKNOWN": {
+      "label": "Unknown Event",
+      "tip": "Dish couldn't classify the drop."
+    },
     "OBSTRUCTED": {
       "label": "Dish's view obstructed",
       "tip": "Something physically blocked the dish's view of the sky (branch, roof, pole), so it dropped the satellite."
@@ -1440,7 +1484,10 @@
       "label": "Weather interference",
       "tip": "Heavy rain/snow degraded signal-to-noise below usable level."
     },
-    "BOOTING": { "label": "Starlink booting", "tip": "Dish was rebooting / powering up." },
+    "BOOTING": {
+      "label": "Starlink booting",
+      "tip": "Dish was rebooting / powering up."
+    },
     "SKY_SEARCH": {
       "label": "Searching for satellites",
       "tip": "Dish was scanning the sky to lock onto satellites (after boot or being moved)."
@@ -1449,12 +1496,18 @@
       "label": "Repositioning",
       "tip": "The dish's motors were physically moving it (repositioning/realigning); RF is muted while it moves."
     },
-    "STOWED": { "label": "Dish stowed", "tip": "Dish was folded in stow position." },
+    "STOWED": {
+      "label": "Dish stowed",
+      "tip": "Dish was folded in stow position."
+    },
     "SLEEPING": {
       "label": "Scheduled sleep",
       "tip": "Scheduled sleep window (the \"snooze\" schedule in the app)."
     },
-    "CABLE_TEST": { "label": "Cable test", "tip": "Dish was running its cable diagnostic." },
+    "CABLE_TEST": {
+      "label": "Cable test",
+      "tip": "Dish was running its cable diagnostic."
+    },
     "INHIBIT_RF": {
       "label": "Transmission paused",
       "tip": "Dish stopped transmitting (RF inhibited — for safety, or commanded off)."
@@ -1540,5 +1593,128 @@
     "notificationsUndeliverable": "macOS isn’t delivering notifications — allow DishyDroid under System Settings ▸ Notifications.",
     "notificationsDevRun": "Native notifications need the installed DishyDroid app; a dev run can’t post them.",
     "signInTitle": "Sign in to Starlink"
+  },
+  "remote": {
+    "badge": "Remote",
+    "viaAccount": "Via Starlink account",
+    "refreshAria": "Refresh remote data",
+    "down": "Down",
+    "up": "Up",
+    "ping": "Ping",
+    "uptime": "Uptime",
+    "liveReading": "Live reading",
+    "cloudTelemetry": "Cloud telemetry",
+    "quality": "Quality",
+    "signal": "Starlink signal",
+    "obstruction": "Obstruction",
+    "clearSky": "{{pct}}% clear sky",
+    "skyMap": "Sky map",
+    "devices": "Devices",
+    "manageNetwork": "Manage network",
+    "remoteControls": "Remote Controls",
+    "accountLabel": "Starlink Account",
+    "connectedCount": "{{count}} connected",
+    "pauseRename": "Pause & rename",
+    "billingSubtitle": "Starlink billing",
+    "dishTitle": "Dish",
+    "dishSubtitle": "Snow, sleep & reboot",
+    "routerTitle": "Router",
+    "routerSubtitle": "Wi-Fi, DNS & bypass",
+    "planAddress": "Plan & address",
+    "satellitesSubtitle": "Live 3D satellites",
+    "hardware": "Hardware",
+    "dishFirmware": "Dish firmware",
+    "routerLabel": "Router",
+    "routerUptime": "Router uptime",
+    "bypassMode": "Bypass mode",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "planLocation": "Plan & Location",
+    "plan": "Plan",
+    "serviceLine": "Service line",
+    "address": "Address",
+    "currentWifi": "Current Connection (Wi-Fi)",
+    "connectedLocally": "Connected locally (Wi-Fi)",
+    "accountDishes": "Account Dishes ({{count}})",
+    "switching": "Switching…",
+    "localShort": "Local",
+    "wifiTag": "Wi-Fi",
+    "allDishes": "All dishes overview"
+  },
+  "toolkit": {
+    "topConsumersTitle": "Top bandwidth right now",
+    "topConsumersEmpty": "No active traffic detected right now.",
+    "pauseNow": "Pause",
+    "unpauseNow": "Resume",
+    "paused": "Paused",
+    "healthTitle": "Hardware & Cable Health",
+    "healthAllGood": "All hardware and cable checks look healthy.",
+    "healthSlowEthTitle": "Degraded Ethernet link (100 Mbps)",
+    "healthSlowEthDesc": "Cable or connector between dish and router may be loose or damaged. Check plugs and reseat the cable.",
+    "healthThermalTitle": "Dish overheating / thermal throttle",
+    "healthThermalDesc": "Starlink reduced performance due to high temperature. Ensure clear airflow around the dish and power supply.",
+    "healthMotorTitle": "Dish motors stuck",
+    "healthMotorDesc": "Check for physical obstacles blocking the dish mast or snow/ice buildup.",
+    "healthMastTitle": "Mast not vertical",
+    "healthMastDesc": "The mounting pole is tilted beyond recommended limits. Level the mount for optimal tracking.",
+    "healthPsuTitle": "Power supply overheating",
+    "healthPsuDesc": "The Starlink power supply / router is running hot. Move it to a ventilated area.",
+    "healthHeatingTitle": "Snow melt heater active",
+    "healthHeatingDesc": "Dish is drawing extra power to melt snow or ice.",
+    "healthUpdateTitle": "Firmware update ready",
+    "healthUpdateDesc": "A Starlink software update is downloaded and waiting for reboot.",
+    "diagButton": "Why is it slow?",
+    "diagTitle": "Quick Connection Diagnosis",
+    "diagSummaryGood": "Everything looks healthy right now.",
+    "diagSummaryWarn": "Found {{count}} potential bottleneck(s).",
+    "diagObstructionHigh": "High sky obstruction ({{pct}}%) — trees or buildings are causing drops.",
+    "diagObstructionOk": "Sky view is clear ({{pct}}% obstructed).",
+    "diagLatencyHigh": "High latency ({{ms}} ms) — may affect calls and gaming.",
+    "diagLatencyOk": "Latency is healthy ({{ms}} ms).",
+    "diagCableBad": "Slow Ethernet cable detected (capped at ~100 Mbps). Inspect cable connectors.",
+    "diagCableOk": "Ethernet & hardware status normal.",
+    "diagHeaterHigh": "High power draw ({{watts}} W) — snow melt heater may be running.",
+    "diagTopHog": "Heavy traffic from {{name}} ({{mbps}} Mbps) may be saturating your link.",
+    "diagSupportReport": "Copy Support Report",
+    "diagReportCopied": "Report copied!",
+    "multiDishTitle": "All Account Dishes",
+    "multiDishSubtitle": "Monitor and reboot any Starlink on your account from one screen.",
+    "multiDishEmpty": "Sign in to your Starlink account to see all dishes.",
+    "multiDishOpen": "Open",
+    "multiDishReboot": "Reboot",
+    "multiDishRebootSent": "Reboot sent",
+    "multiDishActive": "Active",
+    "unknownDeviceTitle": "New device joined your Wi-Fi",
+    "unknownDeviceBody": "{{name}} ({{mac}}) just connected to your Starlink network.",
+    "unknownDeviceBanner": "{{count}} new device(s) detected on your network:",
+    "unknownDeviceTrust": "Mark as known",
+    "tempPauseTitle": "Timed pause",
+    "tempPauseActive": "Resumes automatically in {{remaining}}",
+    "tempPause30m": "30m",
+    "tempPause1h": "1h",
+    "tempPause2h": "2h",
+    "tempPauseTomorrow": "Tomorrow",
+    "tempPauseCancel": "Cancel timer",
+    "energyCostTitle": "Electricity Cost Estimate",
+    "energyCostTariff": "Tariff / kWh",
+    "energyCostDaily": "Est. per day",
+    "energyCostMonthly": "Est. per month",
+    "energyHeaterAlert": "High power draw ({{watts}} W) — snow melt heater active",
+    "compassTitle": "Phone Compass Assist",
+    "compassStart": "Enable Compass",
+    "compassStop": "Stop Compass",
+    "compassHeading": "Phone heading",
+    "compassTarget": "Dish target",
+    "compassDeltaRight": "Turn {{deg}}° right",
+    "compassDeltaLeft": "Turn {{deg}}° left",
+    "compassAligned": "Pointed at target!",
+    "compassUnsupported": "Compass sensor unavailable on this device.",
+    "compassDenied": "Compass permission denied.",
+    "watchdogTitle": "Offline Watchdog (Background)",
+    "watchdogDesc": "Periodically checks your Starlink account in the background and alerts if your dish goes offline.",
+    "supportReportTitle": "Starlink Support Report",
+    "supportReportDesc": "Clean technical summary (firmware, uptime, drops, obstruction & alerts) ready to paste in a support ticket.",
+    "supportReportCopy": "Copy report",
+    "supportReportCopied": "Copied!"
   }
 }

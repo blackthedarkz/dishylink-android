@@ -42,6 +42,10 @@ import { formatThroughput } from "./lib/format";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { useTheme } from "./hooks/useTheme";
 import { dishModelFor } from "./lib/dishMesh";
+import { useTempPauseTimers } from "./hooks/useTempPauseTimers";
+import { QuickDiagnosticsModal } from "./components/dashboard/QuickDiagnosticsModal";
+import { MultiDishOverviewPanel } from "./components/account/MultiDishOverviewPanel";
+import { displayName, isClientDevice, liveThroughputMbps } from "./components/network/networkFormat";
 
 export default function App() {
   const { t } = useTranslation();
@@ -57,6 +61,9 @@ export default function App() {
   } = usePanelRouting();
   const [windowMinutes, setWindowMinutes] = useState(15);
   const [networkDeviceKey, setNetworkDeviceKey] = useState<string | null>(null);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [multiDishOpen, setMultiDishOpen] = useState(false);
+  useTempPauseTimers();
   const openNetworkDevice = useCallback(
     (entryKey: string) => {
       setNetworkDeviceKey(entryKey);
@@ -105,7 +112,9 @@ export default function App() {
   );
   const outageReports = useOutageReports();
   const routerNetwork = useRouterNetwork(
-    openPanel === "network" || openPanel === "settings",
+    openPanel === "network" ||
+      openPanel === "settings" ||
+      (lanDishOnline && !dishSelector.remoteOverride),
     dishSelector.remoteOverride,
   );
   const routerUnreachable = useRouterUnreachable(
@@ -113,6 +122,17 @@ export default function App() {
     telemetry.status,
     telemetry.connectionState === "online" && !dishSelector.remoteOverride,
   );
+  const topConsumer = useMemo(() => {
+    let best: { name: string; mbps: number } | null = null;
+    for (const c of routerNetwork.clients) {
+      if (!isClientDevice(c)) continue;
+      const mbps = liveThroughputMbps(c, routerNetwork.rates);
+      if (!best || mbps > best.mbps) {
+        best = { name: displayName(c, t), mbps };
+      }
+    }
+    return best;
+  }, [routerNetwork.clients, routerNetwork.rates, t]);
 
   useEffect(() => armAlertSoundOnFirstGesture(), []);
 
@@ -172,6 +192,7 @@ export default function App() {
               notificationsOn={notificationsOn}
               notificationsBlockedReason={notificationsBlockedReason}
               onToggleNotifications={() => void toggleNotifications()}
+              onOpenMultiDish={dishSelector.lines.length > 0 ? () => setMultiDishOpen(true) : undefined}
             />
             <AppToolbar activeId={openPanel} onSelect={openNav} />
 
@@ -207,10 +228,36 @@ export default function App() {
               onRefreshRemote={handleRefreshRemote}
               onOpenPanel={openNav}
               onOpenSettings={(tab) => requestPanel("settings", tab)}
+              routerClients={routerNetwork.clients}
+              routerRates={routerNetwork.rates}
+              onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+              onOpenMultiDish={dishSelector.lines.length > 0 ? () => setMultiDishOpen(true) : undefined}
             />
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Quick Diagnostics modal */}
+      {diagnosticsOpen && (
+        <QuickDiagnosticsModal
+          status={effectiveStatus}
+          livePowerW={livePowerW}
+          recentPingSuccessPercent={recentPingSuccessPercent}
+          outageEvents={outageEvents}
+          topConsumer={topConsumer}
+          onClose={() => setDiagnosticsOpen(false)}
+        />
+      )}
+
+      {/* Multi-Dish Overview modal */}
+      {multiDishOpen && (
+        <MultiDishOverviewPanel
+          dishSelector={dishSelector}
+          localDishId={localDishId}
+          lanOnline={lanDishOnline}
+          onClose={() => setMultiDishOpen(false)}
+        />
+      )}
 
       {/* Terminal modal */}
       {openPanel === "terminal" && effectiveStatus && (

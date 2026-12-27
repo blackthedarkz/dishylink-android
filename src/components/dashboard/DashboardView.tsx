@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { DishStatusJson, DishObstructionMapJson } from "@core/dishClient";
+import { StethoscopeIcon } from "lucide-react";
+import type { DishStatusJson, DishObstructionMapJson, WifiClientJson } from "@core/dishClient";
+import type { ThroughputRates } from "@core/throughputTracker";
 import { readRouterLatencyMs, type OutageEvent, type TelemetrySample } from "@core/telemetry";
 import type { OutageReport } from "@core/postmortem";
 import type { DishConnectionState } from "../../hooks/useDishTelemetry";
@@ -15,6 +17,9 @@ import { OutageLog } from "../alerts/OutageLog";
 import { SearchingHero } from "./SearchingHero";
 import { CloudRemoteDashboard } from "./CloudRemoteDashboard";
 import { DishTerminalCard } from "./DishTerminalCard";
+import { HardwareHealthCard } from "./HardwareHealthCard";
+import { TopConsumersCard } from "./TopConsumersCard";
+import { EnergyCostCard } from "./EnergyCostCard";
 import { SegmentedControl } from "../ui/segmented-control";
 import { SectionCard } from "../ui/section-card";
 import type { CloudAccount } from "../../lib/starlinkCloud";
@@ -82,6 +87,10 @@ interface DashboardViewProps {
   onRefreshRemote?: () => void;
   onOpenPanel?: (panel: ToolbarItemId) => void;
   onOpenSettings?: (tab: SettingsTab) => void;
+  routerClients?: WifiClientJson[];
+  routerRates?: Map<string, ThroughputRates>;
+  onOpenDiagnostics?: () => void;
+  onOpenMultiDish?: () => void;
 }
 
 export function DashboardView({
@@ -116,6 +125,10 @@ export function DashboardView({
   onRefreshRemote,
   onOpenPanel,
   onOpenSettings,
+  routerClients = [],
+  routerRates,
+  onOpenDiagnostics,
+  onOpenMultiDish,
 }: DashboardViewProps) {
   const { t } = useTranslation();
   const [openDetailId, setOpenDetailId] = useState<string | null>(null);
@@ -181,6 +194,8 @@ export function DashboardView({
             onOpenPanel={onOpenPanel}
             onOpenSettings={onOpenSettings}
             onOpenSatelliteView={onOpenSatelliteView}
+            onOpenDiagnostics={onOpenDiagnostics}
+            onOpenMultiDish={onOpenMultiDish}
           />
         </>
       );
@@ -280,12 +295,38 @@ export function DashboardView({
 
   return (
     <main className='mx-auto flex max-w-[1400px] flex-col gap-3.5 px-3.5 sm:px-6 pt-3.5 pb-24 sm:pb-20 animate-[rise_400ms_ease_both]'>
+      {/* Quick 1-tap diagnostics trigger */}
+      {onOpenDiagnostics && (
+        <div className='flex items-center justify-end'>
+          <button
+            type='button'
+            onClick={onOpenDiagnostics}
+            className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1.5 text-[11.5px] font-semibold text-sky-400 transition-colors hover:bg-sky-500/18'
+          >
+            <StethoscopeIcon className='size-3.5' />
+            {t("toolkit.diagButton")}
+          </button>
+        </div>
+      )}
+
+      {/* Hardware & Cable Health Monitor (only renders when issues exist) */}
+      <HardwareHealthCard status={status} />
+
       {/* Stat tiles */}
       <section className='grid grid-cols-6 gap-3.5 max-[1080px]:grid-cols-3 max-[560px]:grid-cols-2 max-[560px]:gap-2.5'>
         {statTiles.map((tile) => (
           <StatTile key={tile.label} {...tile} />
         ))}
       </section>
+
+      {/* Top 3 Bandwidth Consumers right now (only renders when devices are active) */}
+      {routerRates && routerClients.length > 0 && (
+        <TopConsumersCard
+          clients={routerClients}
+          rates={routerRates}
+          onOpenDevice={onOpenDevice}
+        />
+      )}
 
       <section className='grid grid-cols-12 gap-3.5 max-[1080px]:flex max-[1080px]:flex-col'>
         {/* Throughput chart */}
@@ -345,6 +386,11 @@ export function DashboardView({
             height={160}
           />
         </SectionCard>
+
+        {/* Electricity cost & snow melt heater alert */}
+        <div className='col-span-4'>
+          <EnergyCostCard livePowerW={livePowerW} averagePowerW={averagePowerW} />
+        </div>
 
         {/* Power draw chart */}
         <SectionCard

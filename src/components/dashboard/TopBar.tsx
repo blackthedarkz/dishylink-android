@@ -29,6 +29,7 @@ interface TopBarProps {
   notificationsOn: boolean;
   notificationsBlockedReason: string | null;
   onToggleNotifications: () => void;
+  onOpenMultiDish?: () => void;
 }
 
 const CONNECTION_LABEL: Record<DishConnectionState, TranslationKey> = {
@@ -75,6 +76,7 @@ export function TopBar({
   notificationsOn,
   notificationsBlockedReason,
   onToggleNotifications,
+  onOpenMultiDish,
 }: TopBarProps) {
   const { t } = useTranslation();
   const ThemeIcon = THEME_ICON[theme];
@@ -104,11 +106,12 @@ export function TopBar({
               switching={dishSelector.switching}
               onSelectLocal={dishSelector.selectLocal}
               onSelectLine={(line) => void dishSelector.selectLine(line)}
+              onOpenMultiDish={onOpenMultiDish}
             />
           ) : showingRemote ? (
             <span className='inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-400/25 bg-sky-500/12 px-2.5 py-1 text-[11.5px] font-semibold text-sky-300'>
               <span className={`${statusDot} bg-sky-400 animate-[status-pulse_2.2s_steps(6)_infinite]`} />
-              Remoto
+              {t("remote.badge")}
             </span>
           ) : (
             <span className={statusItem}>

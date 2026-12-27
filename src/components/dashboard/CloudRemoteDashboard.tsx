@@ -22,6 +22,8 @@ import {
   MapPinIcon,
   ShieldCheckIcon,
   SparklesIcon,
+  StethoscopeIcon,
+  LayoutGridIcon,
 } from "lucide-react";
 import type { DishStatusJson } from "@core/dishClient";
 import { readRouterLatencyMs } from "@core/telemetry";
@@ -39,6 +41,7 @@ import { formatRelativeTime, formatThroughput } from "../../lib/format";
 import { Badge } from "../ui/badge";
 import type { ToolbarItemId } from "../toolbar/AppToolbar";
 import type { SettingsTab } from "../../hooks/usePanelRouting";
+import { HardwareHealthCard } from "./HardwareHealthCard";
 
 interface CloudRemoteDashboardProps {
   account: CloudAccount;
@@ -50,6 +53,8 @@ interface CloudRemoteDashboardProps {
   onOpenPanel: (panel: ToolbarItemId) => void;
   onOpenSettings: (tab: SettingsTab) => void;
   onOpenSatelliteView: () => void;
+  onOpenDiagnostics?: () => void;
+  onOpenMultiDish?: () => void;
 }
 
 function findPrimaryDevices(account: CloudAccount): {
@@ -78,6 +83,8 @@ export function CloudRemoteDashboard({
   onOpenPanel,
   onOpenSettings,
   onOpenSatelliteView,
+  onOpenDiagnostics,
+  onOpenMultiDish,
 }: CloudRemoteDashboardProps) {
   const { t } = useTranslation();
   const line = account.serviceLine?.content;
@@ -147,8 +154,8 @@ export function CloudRemoteDashboard({
       title: t("navigation.network"),
       subtitle:
         connectedDeviceCount != null
-          ? `${connectedDeviceCount} conectados`
-          : "Pausar e renomear",
+          ? t("remote.connectedCount", { count: connectedDeviceCount })
+          : t("remote.pauseRename"),
       Icon: WifiIcon,
       accentBg: "bg-sky-500/14 border-sky-500/20",
       accentText: "text-sky-400",
@@ -157,7 +164,7 @@ export function CloudRemoteDashboard({
     {
       id: "datausage",
       title: t("navigation.dataUsage"),
-      subtitle: "Faturamento Starlink",
+      subtitle: t("remote.billingSubtitle"),
       Icon: BarChart3Icon,
       accentBg: "bg-emerald-500/14 border-emerald-500/20",
       accentText: "text-emerald-400",
@@ -165,8 +172,8 @@ export function CloudRemoteDashboard({
     },
     {
       id: "dish-settings",
-      title: "Antena",
-      subtitle: "Neve, repouso e reiniciar",
+      title: t("remote.dishTitle"),
+      subtitle: t("remote.dishSubtitle"),
       Icon: SettingsIcon,
       accentBg: "bg-indigo-500/14 border-indigo-500/20",
       accentText: "text-indigo-400",
@@ -174,8 +181,8 @@ export function CloudRemoteDashboard({
     },
     {
       id: "router-settings",
-      title: "Roteador",
-      subtitle: "Wi-Fi, DNS e bypass",
+      title: t("remote.routerTitle"),
+      subtitle: t("remote.routerSubtitle"),
       Icon: RouterIcon,
       accentBg: "bg-violet-500/14 border-violet-500/20",
       accentText: "text-violet-400",
@@ -184,7 +191,7 @@ export function CloudRemoteDashboard({
     {
       id: "account",
       title: t("navigation.account"),
-      subtitle: sub?.productDescription ?? "Plano e endereço",
+      subtitle: sub?.productDescription ?? t("remote.planAddress"),
       Icon: UserIcon,
       accentBg: "bg-amber-500/14 border-amber-500/20",
       accentText: "text-amber-400",
@@ -193,7 +200,7 @@ export function CloudRemoteDashboard({
     {
       id: "satellite",
       title: t("navigation.satelliteView"),
-      subtitle: "Satélites 3D ao vivo",
+      subtitle: t("remote.satellitesSubtitle"),
       Icon: GlobeIcon,
       accentBg: "bg-cyan-500/14 border-cyan-500/20",
       accentText: "text-cyan-400",
@@ -247,7 +254,7 @@ export function CloudRemoteDashboard({
                 </span>
               </div>
               <p className='mt-0.5 text-[12px] text-muted-foreground leading-snug'>
-                Via conta Starlink
+                {t("remote.viaAccount")}
                 {updatedAt ? ` · ${formatRelativeTime(updatedAt, t)}` : ""}
               </p>
             </div>
@@ -257,7 +264,7 @@ export function CloudRemoteDashboard({
             type='button'
             onClick={onRefresh}
             disabled={refreshing}
-            aria-label='Atualizar dados remotos'
+            aria-label={t("remote.refreshAria")}
             className='inline-flex size-9 flex-none items-center justify-center rounded-full border border-border/80 bg-background/60 text-foreground/90 backdrop-blur-sm transition-all hover:border-sky-400/40 hover:bg-sky-500/10 hover:text-sky-300 active:scale-95 disabled:opacity-50 cursor-pointer'
           >
             <RefreshCwIcon className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
@@ -270,7 +277,7 @@ export function CloudRemoteDashboard({
             <div className='flex flex-col gap-0.5'>
               <span className='inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
                 <ArrowDownIcon className='size-3 text-sky-400' />
-                Down
+                {t("remote.down")}
               </span>
               <div className='flex items-baseline gap-1'>
                 <span className='font-mono text-[16px] sm:text-[18px] font-bold tabular-nums text-foreground'>
@@ -283,7 +290,7 @@ export function CloudRemoteDashboard({
             <div className='flex flex-col gap-0.5 border-l border-border/50 pl-2.5'>
               <span className='inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
                 <ArrowUpIcon className='size-3 text-amber-400' />
-                Up
+                {t("remote.up")}
               </span>
               <div className='flex items-baseline gap-1'>
                 <span className='font-mono text-[16px] sm:text-[18px] font-bold tabular-nums text-foreground'>
@@ -296,7 +303,7 @@ export function CloudRemoteDashboard({
             <div className='flex flex-col gap-0.5 border-l border-border/50 pl-2.5'>
               <span className='inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
                 <ActivityIcon className='size-3 text-emerald-400' />
-                Ping
+                {t("remote.ping")}
               </span>
               <div className='flex items-baseline gap-1'>
                 <span className='font-mono text-[16px] sm:text-[18px] font-bold tabular-nums text-foreground'>
@@ -307,7 +314,36 @@ export function CloudRemoteDashboard({
             </div>
           </div>
         )}
+
+        {/* Quick diagnostic & multi-dish pills */}
+        {(onOpenDiagnostics || onOpenMultiDish) && (
+          <div className='relative mt-3 flex flex-wrap gap-2'>
+            {onOpenDiagnostics && (
+              <button
+                type='button'
+                onClick={onOpenDiagnostics}
+                className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/12 px-3 py-1.5 text-[11.5px] font-semibold text-sky-300 transition-colors hover:bg-sky-500/20'
+              >
+                <StethoscopeIcon className='size-3.5' />
+                {t("toolkit.diagButton")}
+              </button>
+            )}
+            {onOpenMultiDish && (
+              <button
+                type='button'
+                onClick={onOpenMultiDish}
+                className='inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 bg-background/55 px-3 py-1.5 text-[11.5px] font-semibold text-foreground/90 transition-colors hover:bg-secondary/70'
+              >
+                <LayoutGridIcon className='size-3.5' />
+                {t("remote.allDishes")}
+              </button>
+            )}
+          </div>
+        )}
       </section>
+
+      {/* Hardware & Cable Health Monitor */}
+      <HardwareHealthCard status={remoteStatus} />
 
       {/* Polished 2x2 Cloud Metric Cards */}
       <section className='grid grid-cols-4 gap-2.5 sm:gap-3 max-[900px]:grid-cols-2'>
@@ -315,7 +351,7 @@ export function CloudRemoteDashboard({
         <div className='flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-3.5'>
           <div className='flex items-center justify-between gap-2'>
             <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
-              Tempo ligada
+              {t("remote.uptime")}
             </span>
             <span className='flex size-6 items-center justify-center rounded-lg bg-indigo-500/12 text-indigo-400'>
               <ClockIcon className='size-3.5' />
@@ -326,7 +362,7 @@ export function CloudRemoteDashboard({
               {formatUptime(uptimeSeconds, t)}
             </div>
             <div className='mt-1 text-[11px] text-muted-foreground'>
-              {remoteStatus ? "Leitura ao vivo" : "Telemetria nuvem"}
+              {remoteStatus ? t("remote.liveReading") : t("remote.cloudTelemetry")}
             </div>
           </div>
         </div>
@@ -335,7 +371,7 @@ export function CloudRemoteDashboard({
         <div className='flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-3.5'>
           <div className='flex items-center justify-between gap-2'>
             <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
-              {signalQualityPct != null ? "Qualidade" : t("metrics.latency")}
+              {signalQualityPct != null ? t("remote.quality") : t("metrics.latency")}
             </span>
             <span className='flex size-6 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-400'>
               <SparklesIcon className='size-3.5' />
@@ -357,7 +393,7 @@ export function CloudRemoteDashboard({
                 />
               </div>
             ) : (
-              <div className='mt-1 text-[11px] text-muted-foreground'>Sinal Starlink</div>
+              <div className='mt-1 text-[11px] text-muted-foreground'>{t("remote.signal")}</div>
             )}
           </div>
         </div>
@@ -366,7 +402,7 @@ export function CloudRemoteDashboard({
         <div className='flex flex-col justify-between gap-2 rounded-2xl border border-border/80 bg-card p-3.5'>
           <div className='flex items-center justify-between gap-2'>
             <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
-              Obstrução
+              {t("remote.obstruction")}
             </span>
             <span className='flex size-6 items-center justify-center rounded-lg bg-amber-500/12 text-amber-400'>
               <RadarIcon className='size-3.5' />
@@ -378,10 +414,10 @@ export function CloudRemoteDashboard({
             </div>
             {clearSkyPct != null ? (
               <div className='mt-1 text-[11px] text-muted-foreground'>
-                {clearSkyPct.toFixed(1)}% céu livre
+                {t("remote.clearSky", { pct: clearSkyPct.toFixed(1) })}
               </div>
             ) : (
-              <div className='mt-1 text-[11px] text-muted-foreground'>Mapa do céu</div>
+              <div className='mt-1 text-[11px] text-muted-foreground'>{t("remote.skyMap")}</div>
             )}
           </div>
         </div>
@@ -394,7 +430,7 @@ export function CloudRemoteDashboard({
         >
           <div className='flex items-center justify-between gap-2 w-full'>
             <span className='text-[11px] font-medium uppercase tracking-[0.05em] text-muted-foreground'>
-              Dispositivos
+              {t("remote.devices")}
             </span>
             <span className='flex size-6 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400'>
               <WifiIcon className='size-3.5' />
@@ -405,7 +441,7 @@ export function CloudRemoteDashboard({
               {connectedDeviceCount != null ? connectedDeviceCount : refreshing ? "…" : "—"}
             </div>
             <div className='mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-sky-400 group-hover:translate-x-0.5 transition-transform'>
-              Gerenciar rede
+              {t("remote.manageNetwork")}
               <ChevronRightIcon className='size-3' />
             </div>
           </div>
@@ -416,9 +452,9 @@ export function CloudRemoteDashboard({
       <section className='rounded-[20px] border border-border/80 bg-card p-3.5 sm:p-4'>
         <div className='mb-3 flex items-center justify-between'>
           <h2 className='text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground'>
-            Controles Remotos
+            {t("remote.remoteControls")}
           </h2>
-          <span className='text-[11px] text-muted-foreground/80'>Conta Starlink</span>
+          <span className='text-[11px] text-muted-foreground/80'>{t("remote.accountLabel")}</span>
         </div>
         <div className='grid grid-cols-2 sm:grid-cols-3 gap-2.5'>
           {quickActions.map(({ id, title, subtitle, Icon, accentBg, accentText, onClick }) => (
@@ -455,18 +491,18 @@ export function CloudRemoteDashboard({
           <div className='mb-3 flex items-center gap-2'>
             <RouterIcon className='size-4 text-sky-400' />
             <h2 className='text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground'>
-              Equipamentos
+              {t("remote.hardware")}
             </h2>
           </div>
           <div className='divide-y divide-border/50 text-[12.5px]'>
             <div className='flex items-center justify-between gap-2 py-2 first:pt-0'>
-              <span className='text-muted-foreground'>Firmware antena</span>
+              <span className='text-muted-foreground'>{t("remote.dishFirmware")}</span>
               <span className='font-mono text-[11.5px] text-foreground truncate max-w-[60%]'>
                 {swVersion ?? "—"}
               </span>
             </div>
             <div className='flex items-center justify-between gap-2 py-2'>
-              <span className='text-muted-foreground'>Roteador</span>
+              <span className='text-muted-foreground'>{t("remote.routerLabel")}</span>
               <span className='inline-flex items-center gap-1.5 text-foreground'>
                 <span className='truncate max-w-[140px]'>
                   {routerHardwareName(routerTel?.hardwareVersion)}
@@ -478,7 +514,7 @@ export function CloudRemoteDashboard({
             </div>
             {routerTel?.uptimeS != null && (
               <div className='flex items-center justify-between gap-2 py-2'>
-                <span className='text-muted-foreground'>Uptime roteador</span>
+                <span className='text-muted-foreground'>{t("remote.routerUptime")}</span>
                 <span className='font-mono text-[12px] tabular-nums text-foreground'>
                   {formatUptime(routerTel.uptimeS, t)}
                 </span>
@@ -488,10 +524,10 @@ export function CloudRemoteDashboard({
               <div className='flex items-center justify-between gap-2 py-2 last:pb-0'>
                 <span className='inline-flex items-center gap-1.5 text-muted-foreground'>
                   <ShieldCheckIcon className='size-3.5 text-muted-foreground/80' />
-                  Modo Bypass
+                  {t("remote.bypassMode")}
                 </span>
                 <span className='font-medium text-foreground'>
-                  {routerTel.isBypassed ? "Ativado" : "Desativado"}
+                  {routerTel.isBypassed ? t("remote.enabled") : t("remote.disabled")}
                 </span>
               </div>
             )}
@@ -502,12 +538,12 @@ export function CloudRemoteDashboard({
           <div className='mb-3 flex items-center gap-2'>
             <MapPinIcon className='size-4 text-emerald-400' />
             <h2 className='text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground'>
-              Plano e Localização
+              {t("remote.planLocation")}
             </h2>
           </div>
           <div className='divide-y divide-border/50 text-[12.5px]'>
             <div className='flex items-center justify-between gap-2 py-2 first:pt-0'>
-              <span className='text-muted-foreground'>Plano</span>
+              <span className='text-muted-foreground'>{t("remote.plan")}</span>
               <span className='inline-flex items-center gap-1.5 text-foreground text-right'>
                 {sub?.productDescription ?? "—"}
                 {sub?.active && (
@@ -518,13 +554,13 @@ export function CloudRemoteDashboard({
               </span>
             </div>
             <div className='flex items-center justify-between gap-2 py-2'>
-              <span className='text-muted-foreground'>Linha de serviço</span>
+              <span className='text-muted-foreground'>{t("remote.serviceLine")}</span>
               <span className='font-mono text-[11.5px] text-foreground'>
                 {line?.serviceLineNumber ?? "—"}
               </span>
             </div>
             <div className='flex items-start justify-between gap-3 py-2 last:pb-0'>
-              <span className='text-muted-foreground flex-none'>Endereço</span>
+              <span className='text-muted-foreground flex-none'>{t("remote.address")}</span>
               <span className='text-right text-foreground leading-snug'>
                 {address?.formattedAddress ??
                   ([address?.locality, address?.region].filter(Boolean).join(", ") || "—")}

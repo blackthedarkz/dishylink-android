@@ -12,7 +12,7 @@ class AppUpdater(
     @Suppress("UNUSED_PARAMETER") private val onWebBundleUpdated: () -> Unit
 ) {
     companion object {
-        const val CURRENT_VERSION = "0.8"
+        const val CURRENT_VERSION = "0.9"
     }
 
     fun checkInBackground() {

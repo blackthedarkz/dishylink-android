@@ -15,6 +15,7 @@ import { Callout } from "../ui/callout";
 import { Explainer } from "../ui/explainer";
 import { FactColumn, FactColumns, FactRow } from "../ui/fact-row";
 import { RotationInstrument, TiltInstrument } from "./AlignmentInstruments";
+import { AlignmentCompass } from "./AlignmentCompass";
 import { computeAlignment, SEPARATION_LIMIT_DEG, type AlignmentReading } from "./alignmentMath";
 
 /** Green inside SpaceX's separation limit, warm outside it. */
@@ -232,6 +233,10 @@ export function AlignmentPanel({
       </div>
 
       <AlignmentFacts status={status} reading={reading} />
+
+      <div className='mt-3.5'>
+        <AlignmentCompass targetAzimuthDeg={reading.desiredAzimuthDeg} />
+      </div>
 
       <div className='text-[11.5px] font-medium text-muted-foreground' style={{ marginTop: 12 }}>
         <Explainer title={t("alignment.howToRead")}>{t("alignment.howToReadBody")}</Explainer>

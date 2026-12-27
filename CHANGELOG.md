@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.9 (Kit de Utilidades Práticas + 100% Multilíngue + APK Assinado)
+
+- **Top 3 consumidores de banda ao vivo no Dashboard:** veja na hora quais dispositivos estão puxando mais internet com botão de **Pausar / Retomar** em 1 toque.
+- **Monitor de Saúde de Hardware e Cabo/PoE:** detecta e explica em linguagem clara cabo Ethernet limitado a 100 Mbps, superaquecimento/thermal throttle, motores travados, mastro inclinado, fonte quente e atualização pendente.
+- **Sentinela Offline em Segundo Plano (Android WorkManager):** opção nas Configurações do App para checar periodicamente sua antena via nuvem e enviar notificação se ela ficar offline (ou quando voltar).
+- **Visão Geral Multi-Antena:** nova tela consolidando todas as antenas da sua conta Starlink com status, **Abrir** e **Reiniciar remoto** em 1 toque.
+- **Diagnóstico Rápido "Por que está lento?":** checagem em 1 toque (obstrução, latência, cabo 100 Mbps, aquecedor e maior consumidor de banda) + botão para copiar relatório técnico.
+- **Alerta de Dispositivo Novo no Wi-Fi:** detecta MACs desconhecidos na sua rede, envia notificação e mostra aviso na aba Rede para marcar como conhecido.
+- **Pausa Temporária com Timer:** pause um dispositivo por **30m, 1h, 2h ou Até amanhã** com retomada automática em segundo plano.
+- **Estimativa de Custo de Energia + Alerta de Aquecedor:** calcula o gasto diário/mensal em kWh com tarifa editável (moeda automática por idioma) e avisa quando o aquecedor de neve está ligado (>95 W).
+- **Bússola Assistida no Celular:** usa o sensor do celular na aba Alinhamento para guiar o giro manual de antenas Starlink Gen 3 e Mini até o azimute alvo.
+- **Relatório Técnico para Suporte Starlink:** gera e copia um resumo limpo com firmware, uptime, latência, obstrução, quedas e alertas ativos.
+- **100% Multilíngue (PT, EN, ES, FR, DE):** todos os novos recursos e toda a interface do Painel Remoto e Seletor Multi-Antena agora respeitam o idioma escolhido nas configurações.
+
 ## v0.8 (Suporte ao F-Droid + APK Assinado)
 
 - **Suporte oficial a builds F-Droid (`fdroid` flavor):** separado o projeto Android nos flavors `github` (com auto-updater + Web OTA) e `fdroid` (sem auto-updater e sem permissão `REQUEST_INSTALL_PACKAGES`).

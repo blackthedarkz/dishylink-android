@@ -48,6 +48,8 @@ import { PauseAllButton } from "./PauseAllButton";
 import { ScheduledPauseDialog } from "./ScheduledPauseDialog";
 import { ScheduledPauseOverview } from "./ScheduledPauseOverview";
 import { useDeviceGroups } from "../../hooks/useDeviceGroups";
+import { useUnknownDeviceAlert } from "../../hooks/useUnknownDeviceAlert";
+import { ShieldAlertIcon } from "lucide-react";
 
 export function NetworkPanel({
   network,
@@ -127,6 +129,7 @@ function NetworkPanelBody({
   // Schedules already on the recorder: the overview lists them, and the quick
   // form checks them so it updates one rather than creating a twin.
   const deviceGroups = useDeviceGroups();
+  const { unknownDevices, trustDevice } = useUnknownDeviceAlert(network.clients);
 
   /** The LAN is silent and the account is answering in its place. */
   const viaCloud = network.clientsSource === "cloud";
@@ -322,6 +325,41 @@ function NetworkPanelBody({
 
       {tab === "connected" && (
         <>
+          {unknownDevices.length > 0 && (
+            <div className='mb-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3'>
+              <div className='flex items-center gap-2 text-[12px] font-semibold text-amber-300'>
+                <ShieldAlertIcon className='size-4 flex-none' />
+                <span>{t("toolkit.unknownDeviceBanner", { count: unknownDevices.length })}</span>
+              </div>
+              <div className='mt-2 flex flex-col gap-1.5'>
+                {unknownDevices.map((dev) => {
+                  const mac = dev.macAddress ?? "";
+                  return (
+                    <div
+                      key={mac}
+                      className='flex items-center justify-between gap-2 rounded-lg bg-background/50 px-2.5 py-1.5 text-[12px]'
+                    >
+                      <div className='min-w-0'>
+                        <div className='truncate font-semibold text-foreground'>
+                          {displayName(dev, t)}
+                        </div>
+                        <div className='truncate font-mono text-[10.5px] text-muted-foreground'>
+                          {mac}
+                        </div>
+                      </div>
+                      <button
+                        type='button'
+                        onClick={() => trustDevice(mac)}
+                        className='flex-none cursor-pointer rounded-md border border-amber-500/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300 transition-colors hover:bg-amber-500/25'
+                      >
+                        {t("toolkit.unknownDeviceTrust")}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {viaCloud && network.accountRosterError && (
             <div className='mb-2 text-[11.5px] text-destructive'>{network.accountRosterError}</div>
           )}

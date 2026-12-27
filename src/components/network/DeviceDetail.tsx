@@ -43,6 +43,8 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 
+import { TempPauseControl } from "./TempPauseControl";
+
 export function DeviceDetail({
   client,
   history,
@@ -327,6 +329,12 @@ export function DeviceDetail({
           onRename={onRename}
           onDone={() => setEditing(false)}
         />
+      )}
+
+      {showPauseControl && client.clientId !== undefined && (
+        <div className='mb-3'>
+          <TempPauseControl clientId={client.clientId} disabled={pauseBusy} />
+        </div>
       )}
 
       <DeviceFactsList facts={facts} />
